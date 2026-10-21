@@ -61,7 +61,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       actor,
       action: "create_admin",
       targetType: "admin",
-      targetId: data.id,
+      targetId: (data as unknown as { id: number }).id,
       description: `${actor.nama} created admin ${nama} (${role})`,
     })
 

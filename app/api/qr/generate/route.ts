@@ -27,7 +27,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
 
     const finalExpiredAt =
       expired_at || new Date(Date.now() + 10 * 60 * 1000).toISOString()
-    const token = `ROHIS-DZUHUR-${uuidv4()}`
+    const token = `TOKEN-DZUHUR-${uuidv4()}`
     const supabase = await createClient()
 
     const insertPayload: Database["public"]["Tables"]["qr_token"]["Insert"] = {
@@ -54,7 +54,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       description: `${session.nama} generated QR token (${token.slice(0, 20)}...)`,
     })
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://absen-rohis.vercel.app"
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL
     const qrUrl = `${baseUrl}/user/scan?token=${token}`
     const qrCodeDataUrl = await QRCode.toDataURL(qrUrl, {
       width: 512,

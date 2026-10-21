@@ -152,12 +152,15 @@ export async function GET(req: NextRequest) {
     if (method) query = query.eq("method", method)
     if (search) query = query.ilike("endpoint", `%${search}%`)
 
-    const { data: raw, error: rawErr, count: rawCount } = await query
+    const { data: rawRaw, error: rawErr, count: rawCount } = await query
 
     if (rawErr) {
       console.error("[System Monitoring Errors] raw query error:", rawErr)
       throw rawErr
     }
+
+    type ErrRow = { endpoint: string; method: string; total_requests: number; success_count: number; error_count: number; total_response_time: number; bucket_date: string; bucket_hour: number }
+    const raw = (rawRaw ?? []) as unknown as ErrRow[]
 
     console.log(
       `[System Monitoring Errors] raw rows in range: ${rawCount} (include_all=${String(includeAll)})`

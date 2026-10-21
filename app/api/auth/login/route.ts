@@ -47,16 +47,17 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
     let redirectUrl: string | null = null
 
     // 1. Cek di tabel Admin
-    const { data: adminData } = await supabase
+    const { data: adminRaw } = await supabase
       .from("admin")
       .select("*")
       .eq("username", identifier)
       .maybeSingle()
+    const adminData = adminRaw as { id: number; username: string | null; nama: string | null; role: string; password: string | null } | null
 
     console.log("[LOGIN API] Admin data:", adminData)
 
     if (adminData && adminData.password === password) {
-      const roleVal = adminData.role ?? "admin"
+      const roleVal = (adminData.role ?? "admin") as "superadmin" | "admin"
       sessionData = {
         id: adminData.id,
         username: adminData.username ?? undefined,
@@ -66,11 +67,12 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       redirectUrl = "/admin/dashboard"
     } else {
       // 2. Cek di tabel Panitia
-      const { data: panitiaData } = await supabase
+      const { data: panitiaRaw } = await supabase
         .from("panitia")
         .select("*")
         .or(`email.eq.${identifier}`)
         .maybeSingle()
+      const panitiaData = panitiaRaw as { id: number; nama: string | null; password: string | null; divisi: string | null } | null
 
       console.log("[LOGIN API] Panitia data:", panitiaData)
 
@@ -84,11 +86,12 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         redirectUrl = "/rohis/home"
       } else {
         // 3. Cek di tabel Users/Siswa
-        const { data: userData } = await supabase
+        const { data: userRaw } = await supabase
           .from("users")
           .select("*")
           .eq("email", identifier)
           .maybeSingle()
+        const userData = userRaw as { id: number; nama: string | null; password: string | null; kelas: string | null } | null
 
         console.log("[LOGIN API] User data:", userData)
 

@@ -35,7 +35,8 @@ export async function GET(req: NextRequest) {
         .from("admin")
         .select("id, nama, role")
       const adminMap = Object.fromEntries(
-        (admins ?? []).map((a) => [a.id, { nama: a.nama, role: a.role }])
+        (admins as unknown as Array<{ id: number; nama: string | null; role: string | null }> ?? [])
+          .map((a) => [a.id, { nama: a.nama, role: a.role }])
       )
 
       const { data: auditData, error: auditErr } = await supabase
@@ -45,7 +46,8 @@ export async function GET(req: NextRequest) {
         .limit(100)
 
       if (!auditErr && auditData) {
-        for (const log of auditData) {
+        for (const logRaw of auditData) {
+          const log = logRaw as unknown as { id: number; admin_id: number; action: string | null; description: string | null; created_at: string | null }
           const admin = adminMap[log.admin_id]
           const actorName = admin?.nama ?? "System"
           const description = log.description || ""
@@ -77,7 +79,8 @@ export async function GET(req: NextRequest) {
         .limit(100)
 
       if (!metricErr && metricData) {
-        for (const m of metricData) {
+        for (const mRaw of metricData) {
+          const m = mRaw as unknown as { id: number; bucket_date: string; bucket_hour: number; endpoint: string; method: string; total_requests: number; error_count: number; total_response_time: number; updated_at: string | null }
           const total = Number(m.total_requests || 0)
           const errs = Number(m.error_count || 0)
           const rt = Number(m.total_response_time || 0)

@@ -352,6 +352,20 @@ export async function fetchSession(): Promise<FullSessionData | null> {
     const res = await fetchWithTimeout("/api/auth/session", {
       cache: "no-store",
     })
+
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        clearAllLocalStorageSessions()
+        clearSessionCache()
+      }
+      return null
+    }
+
+    const contentType = res.headers.get("content-type")
+    if (!contentType || !contentType.includes("application/json")) {
+      return null
+    }
+
     const data = await res.json()
     if (data?.user) {
       cachedSession = data
@@ -488,6 +502,20 @@ export async function startImpersonationAsync(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetUserId, targetRole }),
     })
+
+    if (!res.ok) {
+      const text = await res.text()
+      try {
+        const errJson = JSON.parse(text)
+        return { success: false, error: errJson.error || `HTTP ${res.status}` }
+      } catch {
+        return {
+          success: false,
+          error: `Error ${res.status}: ${text.slice(0, 50)}`,
+        }
+      }
+    }
+
     const data = await res.json()
     if (data.success) {
       clearSessionCache()
@@ -509,6 +537,20 @@ export async function stopImpersonationAsync(): Promise<{
     const res = await fetch("/api/admin/stop-impersonation", {
       method: "POST",
     })
+
+    if (!res.ok) {
+      const text = await res.text()
+      try {
+        const errJson = JSON.parse(text)
+        return { success: false, error: errJson.error || `HTTP ${res.status}` }
+      } catch {
+        return {
+          success: false,
+          error: `Error ${res.status}: ${text.slice(0, 50)}`,
+        }
+      }
+    }
+
     const data = await res.json()
     if (data.success) {
       clearSessionCache()

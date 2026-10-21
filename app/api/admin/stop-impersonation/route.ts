@@ -32,7 +32,7 @@ export const POST = withRequestMetrics(async function POST() {
         })
         .in("id", sessionIds)
 
-      for (const session of activeSessions) {
+      for (const session of activeSessions as Array<{ id: number; target_role: string; target_user_id: number }>) {
         const rawRole = session.target_role
         const mappedType: AuditTargetType =
           rawRole === "siswa" ? "siswa" : rawRole === "panitia" ? "panitia" : null

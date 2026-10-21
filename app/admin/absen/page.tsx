@@ -43,7 +43,7 @@ import { FilterModal } from "@/components/FilterModal"
 import { AttendanceBanner } from "@/components/AttendanceBanner"
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
-type AbsenStatus = "hadir" | "haid" | "tidak_hadir"
+type AbsenStatus = "hadir" | "berhalangan" | "tidak_hadir"
 
 interface SiswaRecord {
   id: number
@@ -81,8 +81,8 @@ const STATUS_META: Record<
     color: "var(--color-primary)",
     bg: "var(--color-primary)",
   },
-  haid: {
-    label: "Haid",
+  berhalangan: {
+    label: "Berhalangan",
     dot: "bg-blue-400",
     badge: "bg-blue-500/10 text-blue-500 border-blue-500/20",
     color: "#3b82f6",
@@ -97,13 +97,13 @@ const STATUS_META: Record<
   },
 }
 
-const TABS = ["Semua", "Hadir", "Haid", "Tidak Hadir"] as const
+const TABS = ["Semua", "Hadir", "Berhalangan", "Tidak Hadir"] as const
 type Tab = (typeof TABS)[number]
 
 const TAB_TO_STATUS: Record<Tab, AbsenStatus | null> = {
   Semua: null,
   Hadir: "hadir",
-  Haid: "haid",
+  Berhalangan: "berhalangan",
   "Tidak Hadir": "tidak_hadir",
 }
 
@@ -160,7 +160,9 @@ export default function DataAbsenPage() {
               jenis_kelamin: s.users?.jenis_kelamin || "—",
               tanggal: s.tanggal ?? "—",
               waktu: s.waktu ?? "—",
-              status: (["hadir", "haid", "tidak_hadir"].includes(rawStatus)
+              status: (["hadir", "berhalangan", "tidak_hadir"].includes(
+                rawStatus
+              )
                 ? rawStatus
                 : "tidak_hadir") as AbsenStatus,
             }
@@ -216,20 +218,20 @@ export default function DataAbsenPage() {
 
   const todayStr = !loading
     ? new Date().toLocaleDateString("id-ID", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    })
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
     : ""
 
   const displayDateStr = filterTanggal
     ? new Date(filterTanggal).toLocaleDateString("id-ID", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    })
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
     : todayStr
 
   // ── Filter logic ─────────────────────────────────────────────────────────
@@ -274,12 +276,11 @@ export default function DataAbsenPage() {
     () => ({
       total: data.length,
       hadir: data.filter((d) => d.status === "hadir").length,
-      haid: data.filter((d) => d.status === "haid").length,
+      berhalangan: data.filter((d) => d.status === "berhalangan").length,
       tidak_hadir: data.filter((d) => d.status === "tidak_hadir").length,
     }),
     [data]
   )
-
 
   const activeFilterCount = [
     filterKelas !== "",
@@ -419,14 +420,14 @@ export default function DataAbsenPage() {
       <div className="flex flex-col gap-5 py-5 md:px-6">
         {/* ── Banner ── */}
         <AttendanceBanner
-          title="Data Absen Siswa Rohis"
+          title="Data Absen Sholat SMKN 4 Malang"
           subtitle="Data Absensi"
           date={todayStr}
           totalLabel="Total Absen"
           summary={{
             total: summary.total,
             hadir: summary.hadir,
-            haid: summary.haid,
+            berhalangan: summary.berhalangan,
             tidak_hadir: summary.tidak_hadir,
           }}
         />
@@ -442,40 +443,53 @@ export default function DataAbsenPage() {
               icon: Users,
               color: "text-slate-700 dark:text-slate-200",
               bg: "bg-card border-border/80 hover:border-slate-400/40",
-              iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+              iconBg:
+                "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
               barColor: "bg-slate-400 dark:bg-slate-600",
             },
             {
               label: "Hadir",
               value: summary.hadir,
-              pct: summary.total > 0 ? Math.round((summary.hadir / summary.total) * 100) : 0,
+              pct:
+                summary.total > 0
+                  ? Math.round((summary.hadir / summary.total) * 100)
+                  : 0,
               sub: "Hadir hari ini",
               icon: UserCheck,
               color: "text-teal-600 dark:text-teal-400",
               bg: "bg-card border-border/80 hover:border-teal-500/40",
-              iconBg: "bg-teal-500/10 text-teal-600 dark:bg-teal-400/10 dark:text-teal-400",
+              iconBg:
+                "bg-teal-500/10 text-teal-600 dark:bg-teal-400/10 dark:text-teal-400",
               barColor: "bg-teal-500",
             },
             {
-              label: "Haid",
-              value: summary.haid,
-              pct: summary.total > 0 ? Math.round((summary.haid / summary.total) * 100) : 0,
+              label: "Berhalangan",
+              value: summary.berhalangan,
+              pct:
+                summary.total > 0
+                  ? Math.round((summary.berhalangan / summary.total) * 100)
+                  : 0,
               sub: "Berhalangan sholat",
               icon: Clock,
               color: "text-blue-600 dark:text-blue-400",
               bg: "bg-card border-border/80 hover:border-blue-500/40",
-              iconBg: "bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-400",
+              iconBg:
+                "bg-blue-500/10 text-blue-600 dark:bg-blue-400/10 dark:text-blue-400",
               barColor: "bg-blue-500",
             },
             {
               label: "Tidak Hadir",
               value: summary.tidak_hadir,
-              pct: summary.total > 0 ? Math.round((summary.tidak_hadir / summary.total) * 100) : 0,
+              pct:
+                summary.total > 0
+                  ? Math.round((summary.tidak_hadir / summary.total) * 100)
+                  : 0,
               sub: "Alpa / Izin / Sakit",
               icon: XCircle,
               color: "text-rose-600 dark:text-rose-400",
               bg: "bg-card border-border/80 hover:border-rose-500/40",
-              iconBg: "bg-rose-500/10 text-rose-600 dark:bg-rose-400/10 dark:text-rose-400",
+              iconBg:
+                "bg-rose-500/10 text-rose-600 dark:bg-rose-400/10 dark:text-rose-400",
               barColor: "bg-rose-500",
             },
           ].map(({ label, value, sub, icon: Icon, color, iconBg }) => (
@@ -483,10 +497,14 @@ export default function DataAbsenPage() {
               key={label}
               className="group flex w-[calc(50%-0.375rem)] flex-col items-center justify-center rounded-[24px] border border-border/50 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:w-[calc(50%-0.5rem)] lg:w-[calc(25%-0.75rem)] dark:bg-card"
             >
-              <div className={`mb-4 flex h-14 w-14 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110 ${iconBg}`}>
+              <div
+                className={`mb-4 flex h-14 w-14 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110 ${iconBg}`}
+              >
                 <Icon className="h-6 w-6" />
               </div>
-              <p className={`text-3xl font-black leading-none tracking-tight sm:text-4xl ${color}`}>
+              <p
+                className={`text-3xl leading-none font-black tracking-tight sm:text-4xl ${color}`}
+              >
                 {value}
               </p>
               <p className="mt-2 text-xs font-bold tracking-tight text-foreground sm:text-sm">
@@ -564,10 +582,11 @@ export default function DataAbsenPage() {
               <button
                 key={tab}
                 onClick={() => handleTabChange(tab)}
-                className={`relative px-4 py-3 text-xs font-bold transition-colors ${activeTab === tab
+                className={`relative px-4 py-3 text-xs font-bold transition-colors ${
+                  activeTab === tab
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
-                  }`}
+                }`}
               >
                 {tab}
                 {activeTab === tab && (
@@ -615,10 +634,7 @@ export default function DataAbsenPage() {
                           <MoreHorizontal className="h-4 w-4" />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-48"
-                      >
+                      <DropdownMenuContent align="end" className="w-48">
                         <DropdownMenuLabel>Action</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
@@ -779,10 +795,7 @@ export default function DataAbsenPage() {
                               <MoreHorizontal className="h-4 w-4" />
                             </button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent
-                            align="end"
-                            className="w-48"
-                          >
+                          <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuLabel>Action</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
@@ -890,7 +903,7 @@ export default function DataAbsenPage() {
 
       {/* Export Modal */}
       <Dialog open={showExportModal} onOpenChange={setShowExportModal}>
-        <DialogContent className="inset-0 h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-none border-none p-0 shadow-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:top-1/2 sm:left-1/2 sm:h-auto sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[2.5rem]">
+        <DialogContent className="inset-0 h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-none border-none p-0 shadow-2xl [scrollbar-width:none] sm:top-1/2 sm:left-1/2 sm:h-auto sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[2.5rem] [&::-webkit-scrollbar]:hidden">
           <div className="p-6 md:p-8">
             <DialogHeader className="mb-6">
               <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-[1.25rem] bg-teal-50 text-teal-600 dark:bg-teal-900/20 dark:text-teal-400">

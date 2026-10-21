@@ -6,7 +6,6 @@ import {
   costGuardObserveRequest,
   emergencyModeResponseIfActive,
   withSlowQuerySampling,
-  capResponseItems,
   withRequestDeduplication,
 } from "@/lib/cost-guard"
 import type { AuditLogRow as AuditRowDB } from "@/lib/app-types"
@@ -52,10 +51,8 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
       const range = searchParams.get("range") || "1h"
       const search = searchParams.get("search")?.trim() || null
       const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10))
-      const limitRaw = Math.max(
-        1,
-        Math.min(100, parseInt(searchParams.get("limit") || "50", 10))
-      )
+      const limitParam = searchParams.get("limit")
+      const limitRaw = limitParam ? Math.max(1, parseInt(limitParam, 10)) : null
       const sinceIdRaw = searchParams.get("since_id")
       const sinceId = sinceIdRaw !== null ? parseInt(sinceIdRaw, 10) : null
 
@@ -72,9 +69,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
           startDate = new Date(now.getTime() - 60 * 60 * 1000)
           break
       }
-      const startIso = startDate.toISOString()
-      const endIso = now.toISOString()
-      const offset = (page - 1) * limitRaw
+      const offset = (page - 1) * (limitRaw ?? 0)
 
       let auditActivities: AuditActivity[] = []
       let auditTotal = 0
@@ -87,7 +82,6 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
           )
           .gt("id", sinceId)
           .order("id", { ascending: true })
-          .limit(50)
 
         if (search) {
           auditQuery = auditQuery.or(
@@ -122,7 +116,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
         }
 
         auditActivities = (auditRows ?? []).map((r) => {
-          const row = r as AuditLogRow
+          const row = r as unknown as AuditLogRow
           const admin = adminMap[row.admin_id] ?? {
             nama: "Unknown",
             role: "admin",
@@ -146,10 +140,13 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
             "id, admin_id, action, target_type, target_user_id, target_panitia_id, description, created_at",
             { count: "exact" }
           )
-          .gte("created_at", startIso)
-          .lte("created_at", endIso)
+          .gte("created_at", startDate)
+          .lte("created_at", now)
           .order("created_at", { ascending: false })
-          .range(offset, offset + limitRaw - 1)
+
+        if (limitRaw !== null) {
+          auditQuery = auditQuery.range(offset, offset + limitRaw - 1)
+        }
 
         if (search) {
           auditQuery = auditQuery.or(
@@ -191,7 +188,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
         }
 
         auditActivities = (auditRows ?? []).map((r) => {
-          const row = r as AuditLogRow
+          const row = r as unknown as AuditLogRow
           const admin = adminMap[row.admin_id] ?? {
             nama: "Unknown",
             role: "admin",
@@ -212,11 +209,12 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
 
       const response: ApiResponse = {
         summary: { auditEvents: auditTotal },
-        auditActivities: capResponseItems(
-          auditActivities,
-          "activity-monitor-audit"
-        ),
-        pagination: { page, limit: limitRaw, auditTotal },
+        auditActivities,
+        pagination: {
+          page,
+          limit: limitRaw ?? auditActivities.length,
+          auditTotal,
+        },
         generatedAt: new Date().toISOString(),
       }
 

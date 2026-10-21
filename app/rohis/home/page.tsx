@@ -32,7 +32,7 @@ import { SessionInvalidatedModal } from "@/components/SessionInvalidatedModal"
 import { LogoutConfirmModal } from "@/components/LogoutConfirmModal"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Status = "hadir" | "tidak_hadir" | "haid"
+type Status = "hadir" | "tidak_hadir" | "berhalangan"
 
 interface RiwayatItem {
   id: number
@@ -68,19 +68,19 @@ interface AbsensiResponse {
 const STATUS_LABEL: Record<Status, string> = {
   hadir: "Hadir",
   tidak_hadir: "Tidak Hadir",
-  haid: "Haid",
+  berhalangan: "Berhalangan",
 }
 
 const STATUS_STYLE: Record<Status, string> = {
   hadir: "bg-primary/10 text-primary border-primary/20",
   tidak_hadir: "bg-destructive/10 text-destructive border-destructive/20",
-  haid: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+  berhalangan: "bg-blue-500/10 text-blue-500 border-blue-500/20",
 }
 
 const STATUS_DOT: Record<Status, string> = {
   hadir: "bg-primary",
   tidak_hadir: "bg-destructive",
-  haid: "bg-blue-500",
+  berhalangan: "bg-blue-500",
 }
 
 const getHari = (tanggal: string) => {
@@ -142,10 +142,7 @@ export default function AbsenSholatPage() {
         const merged = { ...DEFAULT_CONFIG, ...dbConfig }
         setConfig(merged)
         try {
-          localStorage.setItem(
-            "test_config_superadmin",
-            JSON.stringify(merged)
-          )
+          localStorage.setItem("test_config_superadmin", JSON.stringify(merged))
         } catch {
           /* ignore quota errors */
         }
@@ -199,7 +196,7 @@ export default function AbsenSholatPage() {
             tanggal,
             hari: getHari(tanggal),
             waktu: e.waktu ?? "—",
-            status: (["hadir", "haid", "tidak_hadir"].includes(rawStatus)
+            status: (["hadir", "berhalangan", "tidak_hadir"].includes(rawStatus)
               ? rawStatus
               : "tidak_hadir") as Status,
           }

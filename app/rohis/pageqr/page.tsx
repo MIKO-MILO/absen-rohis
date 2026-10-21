@@ -15,11 +15,20 @@ import {
   Timer,
   ShieldCheck,
   PartyPopper,
+  AlertCircle,
 } from "lucide-react"
 import { ModeToggle } from "@/components/mode-toggle"
 import { getEffectiveUserAsync } from "@/lib/auth-client"
 import { usePanitiaSessionGuard } from "@/lib/use-panitia-session-guard"
 import { SessionInvalidatedModal } from "@/components/SessionInvalidatedModal"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog"
 
 // ─── Install: npm install qrcode ─────────────────────────────────────────────
 // import QRCode from "qrcode";
@@ -73,7 +82,7 @@ function QRCanvas({ token, size = 220 }: { token: string; size?: number }) {
   useEffect(() => {
     if (!canvasRef.current || !token) return
 
-    const url = `${window.location.origin}/scan?token=${token}`
+    const url = `${window.location.origin}/user/scan?token=${token}`
 
     QRCode.toCanvas(canvasRef.current, url, {
       width: size,
@@ -102,6 +111,11 @@ export default function GenerateQRPage() {
   const [qrDataId, setQrDataId] = useState<number | null>(null)
   const [countdown, setCountdown] = useState(() => QR_LIFETIME_SECONDS)
   const [status, setStatus] = useState<QRStatus>("active")
+  const [errorModal, setErrorModal] = useState<{
+    show: boolean
+    title: string
+    message: string
+  }>({ show: false, title: "", message: "" })
   const [absenList, setAbsenList] = useState<AbsenRecord[]>([])
   const [scanSuccess, setScanSuccess] = useState<ScanSuccessData | null>(null)
   const lastAbsenIdRef = useRef<number | null>(null)
@@ -232,7 +246,14 @@ export default function GenerateQRPage() {
       const msg =
         err instanceof Error ? err.message : "Terjadi kesalahan server"
       console.error(msg)
-      if (isMounted.current) setStatus("expired")
+      if (isMounted.current) {
+        setStatus("expired")
+        setErrorModal({
+          show: true,
+          title: "Gagal Generate QR",
+          message: msg,
+        })
+      }
     }
   }, [startTimer])
 
@@ -401,6 +422,43 @@ export default function GenerateQRPage() {
         open={showSessionModal}
         onLogout={handleSessionLogout}
       />
+
+      <Dialog
+        open={errorModal.show}
+        onOpenChange={(open) => setErrorModal((p) => ({ ...p, show: open }))}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="flex flex-col items-center gap-3 pt-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+              <AlertCircle className="h-6 w-6 text-destructive" />
+            </div>
+            <DialogTitle className="text-center text-lg font-bold">
+              {errorModal.title}
+            </DialogTitle>
+            <DialogDescription className="text-center text-sm">
+              {errorModal.message}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setErrorModal((p) => ({ ...p, show: false }))}
+              className="w-full rounded-xl sm:w-auto"
+            >
+              Tutup
+            </Button>
+            <Button
+              onClick={() => {
+                setErrorModal((p) => ({ ...p, show: false }))
+                handleGenerate()
+              }}
+              className="w-full rounded-xl sm:w-auto"
+            >
+              Coba Lagi
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {/* ── Header ── */}
       <div
         className="relative w-full max-w-md overflow-hidden rounded-b-[2rem] px-5 pt-10 pb-7 shadow-lg shadow-teal-900/10"

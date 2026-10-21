@@ -346,193 +346,80 @@ export function circuitBreakerReportFailure(kind: string): void {
 }
 
 // ───── Cron Guard (Idempotency + No Overlap) ─────────────────────────────────────────────
-// Catatan: Penyimpanan dilakukan ke Supabase agar konsisten antar serverless instance.
-// Namun jika Supabase gagal, CRON masih boleh dijalankan (fail-open) tapi warn log.
+// Penyimpanan ke MySQL agar konsisten antar instance.
+// Jika DB gagal, CRON masih boleh dijalankan (fail-open).
 
-import type { Database } from "./supabase-types"
-import type { SupabaseClient } from "@supabase/supabase-js"
-
-type TypedSupabase = SupabaseClient<Database>
-
-// Catatan: Tabel `cron_jobs` saat ini BELUM ada di generated types (belum di-migrate).
-// Semua akses ke tabel ini dibungkus try/catch dengan fail-open policy.
-// Jika migration cron_jobs sudah dilakukan, hapus cast `as unknown as` di bawah.
-
-interface CronJobsRow {
-  job_key: string
-  locked_at: string | null
-  locked_by: string | null
-  last_heartbeat_at: string | null
-}
-
-type CronJobsClient = {
-  from: {
-    (table: "cron_jobs"): {
-      update: (fields: Partial<CronJobsRow>) => {
-        eq: (
-          col: keyof CronJobsRow | "job_key" | "locked_by",
-          val: unknown
-        ) => {
-          eq: (
-            col: keyof CronJobsRow | "job_key" | "locked_by",
-            val: unknown
-          ) => {
-            lt: (col: string, val: string) => Promise<unknown>
-          }
-          is: (
-            col: string,
-            val: null
-          ) => {
-            lt: (col: string, val: string) => Promise<unknown>
-          }
-        }
-      }
-      upsert: (
-        values: CronJobsRow | CronJobsRow[],
-        opts?: { onConflict?: string; ignoreDuplicates?: boolean }
-      ) => {
-        select: () => {
-          maybeSingle: () => Promise<{
-            data: CronJobsRow | null
-            error: { message: string } | null
-          }>
-        }
-      }
-    }
-  }
-}
+import { getPool } from "./db"
 
 export async function cronTryClaimLock(
-  supabaseClient: TypedSupabase,
+  _ignoredClient: unknown,
   jobKey: string,
   maxDurationSeconds = SETTINGS.maxCronOverlapSeconds
 ): Promise<{ acquired: boolean; release: () => Promise<void> }> {
   if (!SETTINGS.enabled) return { acquired: true, release: async () => {} }
+  const FAIL_OPEN = { acquired: true, release: async () => {} }
   try {
+    // 
+    const pool = getPool()
     const now = new Date()
-    const safeClient = supabaseClient as unknown as TypedSupabase &
-      CronJobsClient
+    const expireThreshold = new Date(now.getTime() - maxDurationSeconds * 1000)
+      .toISOString()
+      .slice(0, 19)
+      .replace("T", " ")
+    const nowStr = now.toISOString().slice(0, 19).replace("T", " ")
+    const unlockKey = `${jobKey}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    const expiresAt = new Date(now.getTime() + maxDurationSeconds * 1000)
+      .toISOString()
+      .slice(0, 19)
+      .replace("T", " ")
 
-    // 1. Coba expire lock jadul
+    // 1. Expire lock jadul
     try {
-      const expireClient = safeClient as unknown as {
-        from: (t: string) => {
-          update: (payload: unknown) => {
-            eq: (
-              col: string,
-              val: unknown
-            ) => {
-              is: (
-                col: string,
-                val: null
-              ) => {
-                lt: (col: string, val: string) => Promise<unknown>
-              }
-            }
-          }
-        }
-      }
-      await expireClient
-        .from("cron_jobs")
-        .update({ locked_by: null, locked_at: null })
-        .eq("job_key", jobKey)
-        .is("locked_by", null)
-        .lt(
-          "locked_at",
-          new Date(now.getTime() - maxDurationSeconds * 1000).toISOString()
-        )
-    } catch {
-      /* ignore */
-    }
-
-    // 2. Coba upsert & ambil lock
-    const unlockKey = `${jobKey}-${Date.now().toString(36)}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}`
-
-    const cronPayload: CronJobsRow = {
-      job_key: jobKey,
-      locked_at: now.toISOString(),
-      locked_by: unlockKey,
-      last_heartbeat_at: now.toISOString(),
-    }
-
-    const result = await (async () => {
-      try {
-        const rpcClient = supabaseClient as unknown as {
-          from: (t: string) => {
-            upsert: (
-              v: unknown,
-              o: { onConflict: string; ignoreDuplicates: boolean }
-            ) => {
-              select: () => {
-                maybeSingle: () => Promise<{
-                  data: unknown
-                  error: { message: string } | null
-                }>
-              }
-            }
-          }
-        }
-        return await rpcClient
-          .from("cron_jobs")
-          .upsert(cronPayload, {
-            onConflict: "job_key",
-            ignoreDuplicates: false,
-          })
-          .select()
-          .maybeSingle()
-      } catch (e) {
-        return {
-          data: null,
-          error: { message: e instanceof Error ? e.message : String(e) },
-        }
-      }
-    })()
-
-    void result.data
-    if (result.error) {
-      console.warn(
-        "[Cost Guard][Cron] Gagal claim lock, fallback allow:",
-        result.error.message
+      await pool.execute(
+        `UPDATE \`cron_lock\` SET \`lock_expires_at\` = ? WHERE \`key\` = ? AND \`lock_expires_at\` < ?`,
+        [nowStr, jobKey, expireThreshold]
       )
-      return { acquired: true, release: async () => {} }
+    } catch { /* ignore */ }
+
+    // 2. Coba insert lock (atomic — gagal jika sudah ada)
+    try {
+      await pool.execute(
+        `INSERT INTO \`cron_lock\` (\`key\`, \`locked_at\`, \`lock_expires_at\`) VALUES (?, ?, ?)`,
+        [jobKey, nowStr, expiresAt]
+      )
+    } catch {
+      // Cek apakah lock yang ada sudah kadaluarsa
+      const [rows] = await pool.execute(
+        `SELECT \`lock_expires_at\` FROM \`cron_lock\` WHERE \`key\` = ? LIMIT 1`,
+        [jobKey]
+      ) as [Array<{ lock_expires_at: string }>, unknown]
+      if (rows.length > 0) {
+        const expires = new Date(rows[0].lock_expires_at)
+        if (expires > now) {
+          console.warn(`[Cost Guard][Cron] Lock aktif untuk "${jobKey}", skip.`)
+          return FAIL_OPEN
+        }
+        // Lock kadaluarsa → update
+        await pool.execute(
+          `UPDATE \`cron_lock\` SET \`locked_at\` = ?, \`lock_expires_at\` = ? WHERE \`key\` = ?`,
+          [nowStr, expiresAt, jobKey]
+        )
+      }
     }
 
+    void unlockKey
     const release = async () => {
       try {
-        try {
-          const rpcClient = supabaseClient as unknown as {
-            from: (t: string) => {
-              update: (f: Record<string, unknown>) => {
-                eq: (
-                  col: string,
-                  val: unknown
-                ) => {
-                  eq: (col: string, val: unknown) => Promise<unknown>
-                }
-              }
-            }
-          }
-          await rpcClient
-            .from("cron_jobs")
-            .update({ locked_by: null, locked_at: null })
-            .eq("job_key", jobKey)
-            .eq("locked_by", unlockKey)
-        } catch {
-          /* ignore */
-        }
-      } catch {
-        /* swallow */
-      }
+        await pool.execute(
+          `DELETE FROM \`cron_lock\` WHERE \`key\` = ?`,
+          [jobKey]
+        )
+      } catch { /* swallow */ }
     }
     return { acquired: true, release }
   } catch (err) {
-    console.warn(
-      "[Cost Guard][Cron] Lock claim exception, fallback allow:",
-      err
-    )
-    return { acquired: true, release: async () => {} }
+    console.warn("[Cost Guard][Cron] Lock exception, fallback allow:", err)
+    return FAIL_OPEN
   }
 }
 

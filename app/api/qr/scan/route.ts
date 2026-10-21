@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabaseClient"
+import { createClient } from "@/lib/supabaseServer"
 import { getGlobalConfig } from "@/lib/server-config"
 import { getTimeRestrictionError } from "@/lib/client-config"
 import {
@@ -10,17 +10,9 @@ import { withRequestMetrics } from "@/lib/request-metrics"
 import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
-import { createServiceClient } from "@/lib/supabaseServer"
 
 export const dynamic = "force-dynamic"
 const MAX_ALLOWED_CLIENT_SKEW_MS = 5 * 60_000
-
-function toLocalDateString(d: Date): string {
-  const yyyy = d.getFullYear()
-  const mm = String(d.getMonth() + 1).padStart(2, "0")
-  const dd = String(d.getDate()).padStart(2, "0")
-  return `${yyyy}-${mm}-${dd}`
-}
 
 function toWIBLocalDateString(d: Date): string {
   const wibMs = d.getTime() + 7 * 60 * 60 * 1000
@@ -208,7 +200,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         panitia_id: null,
         is_simulation: true,
       }
-    } else if (token === "ROHIS-DZUHUR-SIMULASI-TOKEN") {
+    } else if (token === "TOKEN-DZUHUR-SIMULASI-TOKEN") {
       if (!config.ENABLE_SIMULATION) {
         return Response.json(
           { error: "Mode simulasi sedang dinonaktifkan" },
@@ -216,7 +208,8 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         )
       }
 
-      const { data: dummyPanitia } = await supabase
+      const db = await createClient()
+      const { data: dummyPanitia } = await db
         .from("panitia")
         .select("id")
         .limit(1)
@@ -225,11 +218,13 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       qr = {
         id: "simulasi",
         aktif: true,
-        panitia_id: dummyPanitia?.id || null,
+        panitia_id:
+          (dummyPanitia as unknown as { id: number } | null)?.id ?? null,
         is_simulation: true,
       }
     } else {
-      const { data, error: qrError } = await supabase
+      const db = await createClient()
+      const { data, error: qrError } = await db
         .from("qr_token")
         .select("*")
         .eq("token", token)
@@ -244,7 +239,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
           { status: 400 }
         )
       }
-      qr = data
+      qr = data as unknown as QRToken
     }
 
     if (!qr.aktif) {
@@ -266,7 +261,8 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
 
     // ── Test scan bypass untuk Admin/Panitia yang tidak ada di tabel users ──
     if (isAdminTestingScan && !isAdminUpdate) {
-      const { data: userExists } = await supabase
+      const db = await createClient()
+      const { data: userExists } = await db
         .from("users")
         .select("id, nama")
         .eq("id", targetUserId)
@@ -307,12 +303,12 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
 
     const mappedStatus =
       status === "berhalangan"
-        ? "haid"
+        ? "berhalangan"
         : status === "tidak_hadir"
           ? "tidak_hadir"
           : "hadir"
 
-    const { data: existingAbsensi } = await supabase
+    const { data: existingAbsensi } = await (await createClient())
       .from("absensi")
       .select("id")
       .eq("user_id", targetUserId)
@@ -333,18 +329,13 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         updatePayload.panitia_id = qr.panitia_id
       }
 
-      const { data: updateData, error: updateError } = await supabase
+      const { data: updateData, error: updateError } = await (
+        await createClient()
+      )
         .from("absensi")
-        .update(updatePayload)
-        .eq("id", existingAbsensi.id)
-        .select(
-          `
-          *,
-          users (
-            nama
-          )
-        `
-        )
+        .update(updatePayload as unknown as Record<string, unknown>)
+        .eq("id", existingAbsensi.id as number)
+        .select("*, users ( nama )")
         .single()
       resultData = updateData
       resultError = updateError
@@ -361,17 +352,12 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         insertPayload.admin_id = adminSessionId
       }
 
-      const { data: insertData, error: insertError } = await supabase
+      const { data: insertData, error: insertError } = await (
+        await createClient()
+      )
         .from("absensi")
-        .insert([insertPayload])
-        .select(
-          `
-          *,
-          users (
-            nama
-          )
-        `
-        )
+        .insert([insertPayload as unknown as Record<string, unknown>])
+        .select("*, users ( nama )")
         .single()
       resultData = insertData
       resultError = insertError
@@ -382,31 +368,21 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       throw new Error(`Gagal menyimpan data: ${resultError.message}`)
     }
 
-    const finalData = resultData as AbsensiInsertResponse
+    const finalData = resultData as unknown as AbsensiInsertResponse
 
     const isPanitiaQR = qr.panitia_id !== null && qr.panitia_id !== undefined
     if (!qr.is_simulation && (isPanitiaQR || config.ENABLE_ONE_TIME_SCAN)) {
       try {
-        const serviceSupabase = await createServiceClient()
-        const { error: updateQR } = await serviceSupabase
+        const db = await createClient()
+        const { error: updateQR } = await db
           .from("qr_token")
-          .update({ aktif: false })
+          .update({ aktif: false } as Record<string, unknown>)
           .eq("id", Number(qr.id))
         if (updateQR) {
           console.error("[SCAN QR] Gagal nonaktifkan QR token:", updateQR)
-        } else {
-          console.log(
-            "[SCAN QR] Berhasil nonaktifkan QR token id:",
-            qr.id,
-            "isPanitiaQR:",
-            isPanitiaQR
-          )
         }
       } catch (svcErr: unknown) {
-        console.error(
-          "[SCAN QR] Exception saat nonaktifkan QR via service client:",
-          svcErr
-        )
+        console.error("[SCAN QR] Exception saat nonaktifkan QR:", svcErr)
       }
     }
 

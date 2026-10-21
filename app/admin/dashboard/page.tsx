@@ -48,7 +48,7 @@ interface ClassStat {
   pct: number
 }
 
-type Status = "hadir" | "haid" | "tidak_hadir"
+type Status = "hadir" | "berhalangan" | "tidak_hadir"
 // ─── Bar Chart ───────────────────────────────────────────────────────────────
 function BarChart({
   data,
@@ -56,7 +56,7 @@ function BarChart({
   data: {
     hari: string
     hadir: number
-    haid: number
+    berhalangan: number
     tidak: number
     label: string
   }[]
@@ -67,7 +67,7 @@ function BarChart({
   const PAD_Y = 25
   const BAR_GAP = 12
 
-  const allVals = data.flatMap((d) => [d.hadir, d.haid, d.tidak])
+  const allVals = data.flatMap((d) => [d.hadir, d.berhalangan, d.tidak])
   const max = Math.max(...allVals, 1) + 2
 
   const groupWidth = (CHART_W - PAD_X * 2) / Math.max(data.length, 1)
@@ -114,7 +114,7 @@ function BarChart({
           const xBase =
             PAD_X + i * groupWidth + (groupWidth - barWidth * 3.5) / 2
           const hHadir = (d.hadir / max) * (CHART_H - PAD_Y * 2)
-          const hHaid = (d.haid / max) * (CHART_H - PAD_Y * 2)
+          const hberhalangan = (d.berhalangan / max) * (CHART_H - PAD_Y * 2)
           const hTidak = (d.tidak / max) * (CHART_H - PAD_Y * 2)
           const animationDelay = `${i * 0.1}s`
 
@@ -148,13 +148,13 @@ function BarChart({
                   </text>
                 )}
               </g>
-              {/* Haid Bar */}
+              {/* berhalangan Bar */}
               <g className="group relative">
                 <rect
                   x={xBase + barWidth + 2}
-                  y={CHART_H - PAD_Y - hHaid}
+                  y={CHART_H - PAD_Y - hberhalangan}
                   width={barWidth}
-                  height={hHaid}
+                  height={hberhalangan}
                   className="bar-animate fill-blue-400 transition-opacity hover:opacity-80"
                   rx="1"
                   style={{
@@ -162,17 +162,17 @@ function BarChart({
                     animationDelay,
                   }}
                 />
-                {d.haid > 0 && (
+                {d.berhalangan > 0 && (
                   <text
                     x={xBase + barWidth + 2 + barWidth / 2}
-                    y={CHART_H - PAD_Y - hHaid - 4}
+                    y={CHART_H - PAD_Y - hberhalangan - 4}
                     textAnchor="middle"
                     className="translate-y-1 fill-foreground text-[7px] font-bold opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100"
                     style={{
                       transitionDelay: "0.1s",
                     }}
                   >
-                    {d.haid}
+                    {d.berhalangan}
                   </text>
                 )}
               </g>
@@ -259,8 +259,12 @@ export default function DashboardPage() {
   }, [router])
 
   // ─── Stats ───
-  const todayStr = new Date().toISOString().split("T")[0]
-
+  // Gunakan tanggal lokal (WIB), BUKAN toISOString() yang mengonversi ke UTC
+  // sehingga bisa bergeser mundur satu hari.
+  const todayDate = new Date()
+  const todayStr = `${todayDate.getFullYear()}-${String(
+    todayDate.getMonth() + 1
+  ).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`
 
   // ─── Class Stats ───
   const classStats = useMemo<ClassStat[]>(() => {
@@ -284,7 +288,7 @@ export default function DashboardPage() {
         )
 
         const hadirCount = todayRecordsInClass.filter(
-          (r) => r.status === "hadir" || r.status === "haid"
+          (r) => r.status === "hadir" || r.status === "berhalangan"
         ).length
 
         const tidakHadirCount = total - hadirCount
@@ -332,7 +336,11 @@ export default function DashboardPage() {
     }
 
     const result = dates.map((d) => {
-      const dateStr = d.toISOString().split("T")[0]
+      // Tanggal lokal (WIB) agar tidak bergeser ke UTC seperti toISOString()
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+        2,
+        "0"
+      )}-${String(d.getDate()).padStart(2, "0")}`
       const label = d.toLocaleDateString("id-ID", {
         weekday: "short",
         day: "numeric",
@@ -340,17 +348,17 @@ export default function DashboardPage() {
       const hadirCount = data.filter(
         (r) => r.tanggal === dateStr && r.status === "hadir"
       ).length
-      const haidCount = data.filter(
-        (r) => r.tanggal === dateStr && r.status === "haid"
+      const berhalanganCount = data.filter(
+        (r) => r.tanggal === dateStr && r.status === "berhalangan"
       ).length
-      // Same logic as stats today: total students minus (hadir + haid)
-      const tidakCount = allUsers.length - (hadirCount + haidCount)
+      // Same logic as stats today: total students minus (hadir + berhalangan)
+      const tidakCount = allUsers.length - (hadirCount + berhalanganCount)
 
       return {
         hari: d.toLocaleDateString("id-ID", { weekday: "short" }),
         label,
         hadir: hadirCount,
-        haid: haidCount,
+        berhalangan: berhalanganCount,
         tidak: tidakCount,
       }
     })
@@ -368,29 +376,36 @@ export default function DashboardPage() {
   useEffect(() => {
     let isMounted = true
 
+    const fetchJsonSafe = async (url: string) => {
+      try {
+        const res = await fetch(url)
+        if (!res.ok) return null
+        const contentType = res.headers.get("content-type")
+        if (!contentType || !contentType.includes("application/json"))
+          return null
+        return await res.json()
+      } catch {
+        return null
+      }
+    }
+
     const fetchData = async () => {
       try {
-        const [resAbsensi, resUsers, resClasses, resAdmins, resPanitia] =
+        const [absensiJson, usersJson, classesJson, adminsJson, panitiaJson] =
           await Promise.all([
-            fetch("/api/absensi"),
-            fetch("/api/users"),
-            fetch("/api/classes"),
-            fetch("/api/admin"),
-            fetch("/api/panitia"),
+            fetchJsonSafe("/api/absensi"),
+            fetchJsonSafe("/api/users"),
+            fetchJsonSafe("/api/classes"),
+            fetchJsonSafe("/api/admin"),
+            fetchJsonSafe("/api/panitia"),
           ])
-
-        const absensiJson = await resAbsensi.json()
-        const usersJson = await resUsers.json()
-        const classesJson = await resClasses.json()
-        const adminsJson = await resAdmins.json()
-        const panitiaJson = await resPanitia.json()
 
         if (!isMounted) return
 
         setAllUsers(Array.isArray(usersJson) ? usersJson : [])
         setAllAdmins(Array.isArray(adminsJson) ? adminsJson : [])
         setAllPanitia(Array.isArray(panitiaJson) ? panitiaJson : [])
-        if (classesJson.classes) {
+        if (classesJson && classesJson.classes) {
           setClassesList(classesJson.classes)
         }
 
@@ -408,7 +423,7 @@ export default function DashboardPage() {
             tanggal,
             hari: getHari(tanggal),
             waktu: r.waktu ?? "—",
-            status: (["hadir", "haid", "tidak_hadir"].includes(rawStatus)
+            status: (["hadir", "berhalangan", "tidak_hadir"].includes(rawStatus)
               ? rawStatus
               : "tidak_hadir") as Status,
           }
@@ -523,7 +538,7 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-3">
                   {[
                     { label: "Hadir", color: "bg-primary" },
-                    { label: "Haid", color: "bg-blue-400" },
+                    { label: "berhalangan", color: "bg-blue-400" },
                     { label: "Tidak Hadir", color: "bg-destructive" },
                   ].map(({ label, color }) => (
                     <div
@@ -643,15 +658,15 @@ export default function DashboardPage() {
                     className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold ${
                       r.status === "hadir"
                         ? "border-primary/20 bg-primary/10 text-primary"
-                        : r.status === "haid"
+                        : r.status === "berhalangan"
                           ? "border-blue-500/20 bg-blue-500/10 text-blue-500"
                           : "border-destructive/20 bg-destructive/10 text-destructive"
                     }`}
                   >
                     {r.status === "hadir"
                       ? "Hadir"
-                      : r.status === "haid"
-                        ? "Haid"
+                      : r.status === "berhalangan"
+                        ? "berhalangan"
                         : "Tidak Hadir"}
                   </Badge>
                 </div>

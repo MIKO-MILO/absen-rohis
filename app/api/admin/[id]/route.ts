@@ -35,7 +35,7 @@ export const GET = withRequestMetrics(async function GET(
       )
     }
 
-    return NextResponse.json(data as AdminRow)
+    return NextResponse.json(data as unknown as AdminRow)
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -102,11 +102,11 @@ export const PUT = withRequestMetrics(async function PUT(
       actor,
       action: "update_admin",
       targetType: "admin",
-      targetId: data.id,
+      targetId: (data as unknown as { id: number }).id,
       description: `${actor.nama} updated admin ${nama ?? ""} (${role ?? ""})`,
     })
 
-    return NextResponse.json(data as AdminRow)
+    return NextResponse.json(data as unknown as AdminRow)
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -127,12 +127,60 @@ export const DELETE = withRequestMetrics(async function DELETE(
     const actor = await requireAdminSession()
     const { id } = await params
     const targetId = Number(id)
+
     if (!Number.isInteger(targetId)) {
       return NextResponse.json({ error: "ID tidak valid" }, { status: 400 })
     }
 
+    // Cegah admin menghapus dirinya sendiri
+    if (actor.id === targetId) {
+      return NextResponse.json(
+        { error: "Anda tidak dapat menghapus akun Anda sendiri" },
+        { status: 400 }
+      )
+    }
+
     const supabase = await createClient()
 
+    // 1. Cari admin pengganti (fallback) untuk audit logs
+    const { data: fallbackAdmin } = await supabase
+      .from("admin")
+      .select("id")
+      .neq("id", targetId)
+      .limit(1)
+      .maybeSingle()
+
+    if (!fallbackAdmin) {
+      return NextResponse.json(
+        {
+          error:
+            "Tidak dapat menghapus admin terakhir. Harus ada setidaknya satu admin lain untuk menampung riwayat log.",
+        },
+        { status: 400 }
+      )
+    }
+
+    const fallbackId = fallbackAdmin.id
+
+    // 2. Re-assign audit_logs agar tidak melanggar foreign key
+    await supabase
+      .from("audit_logs")
+      .update({ admin_id: fallbackId })
+      .eq("admin_id", targetId)
+
+    // 3. Re-assign impersonation_sessions
+    await supabase
+      .from("impersonation_sessions")
+      .update({ admin_id: fallbackId })
+      .eq("admin_id", targetId)
+
+    // 4. Re-assign absensi (manual marking)
+    await supabase
+      .from("absensi")
+      .update({ admin_id: fallbackId })
+      .eq("admin_id", targetId)
+
+    // 5. Hapus data admin
     const { data: existingData } = await supabase
       .from("admin")
       .select("nama, role")
@@ -142,6 +190,7 @@ export const DELETE = withRequestMetrics(async function DELETE(
     const { error } = await supabase.from("admin").delete().eq("id", targetId)
 
     if (error) {
+      console.error("Supabase delete error:", error)
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
@@ -162,9 +211,8 @@ export const DELETE = withRequestMetrics(async function DELETE(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
     console.error("DELETE Admin error:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    const message =
+      error instanceof Error ? error.message : "Internal server error"
+    return NextResponse.json({ error: message }, { status: 500 })
   }
 })

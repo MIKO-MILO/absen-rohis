@@ -296,8 +296,8 @@ export default function DataAdminPage() {
             <p className="text-[10px] font-bold tracking-widest text-teal-100/80 uppercase">
               Data Admin
             </p>
-            <h2 className="mt-1 text-xl font-black tracking-tight text-white md:text-3xl">
-              Manajemen Admin Rohis
+            <h2 className="mt-1 text-xl font-black tracking-wide text-white md:text-3xl">
+              Manajemen Admin
             </h2>
             <div className="mt-3 flex items-center gap-2 text-teal-100/90 md:mt-4">
               <CalendarDays className="h-3.5 w-3.5 md:h-4 md:w-4" />
@@ -432,10 +432,7 @@ export default function DataAdminPage() {
                             <MoreHorizontal className="h-4 w-4" />
                           </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          align="end"
-                          className="w-48"
-                        >
+                        <DropdownMenuContent align="end" className="w-48">
                           <DropdownMenuLabel>Action</DropdownMenuLabel>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
@@ -598,10 +595,7 @@ export default function DataAdminPage() {
                                 <MoreHorizontal className="h-4 w-4" />
                               </button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                              align="end"
-                              className="w-48"
-                            >
+                            <DropdownMenuContent align="end" className="w-48">
                               <DropdownMenuLabel>Action</DropdownMenuLabel>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
@@ -634,7 +628,7 @@ export default function DataAdminPage() {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between border-t border-border/50 bg-muted/20 px-5 py-4">
+          <div className="flex items-center justify-between border-t border-border/50 bg-muted/20 px-5 py-4 pr-7 sm:pr-5">
             <div className="flex items-center gap-3">
               <p className="text-[10px] font-bold text-muted-foreground uppercase">
                 Halaman {safePage} dari {totalPages}
@@ -736,13 +730,15 @@ export default function DataAdminPage() {
       >
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-3xl p-0">
           {/* Header gradient */}
-          <div className="relative flex flex-col items-center bg-gradient-to-b from-red-50 to-background px-6 pt-8 pb-5 text-center dark:from-red-950/30">
+          <div className="relative flex flex-col items-center bg-linear-to-b from-red-50 to-background px-6 pt-8 pb-5 text-center dark:from-red-950/30">
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-md ring-1 ring-red-100 dark:bg-red-950/60 dark:ring-red-900/40">
               <Trash2 className="h-7 w-7 text-red-500 dark:text-red-400" />
             </div>
             <DialogHeader className="space-y-1.5">
               <DialogTitle className="text-lg font-bold tracking-tight">
-                {deletingId ? "Hapus Data Admin?" : `Hapus ${selected.size} Admin?`}
+                {deletingId
+                  ? "Hapus Data Admin?"
+                  : `Hapus ${selected.size} Admin?`}
               </DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">
                 Tindakan ini permanen dan tidak dapat dibatalkan.
@@ -766,8 +762,8 @@ export default function DataAdminPage() {
                       <p className="truncate text-sm font-semibold text-foreground">
                         {target.nama}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground capitalize">
-                        {target.role} · @{target.username}
+                      <p className="truncate text-xs text-muted-foreground">
+                        {target.role} · {target.username}
                       </p>
                     </div>
                   </div>

@@ -372,8 +372,8 @@ export default function DataSiswaPage() {
             <p className="text-[10px] font-bold tracking-widest text-teal-100/80 uppercase">
               Data Siswa
             </p>
-            <h2 className="mt-1 text-xl font-black tracking-tight text-white md:text-3xl">
-              Manajemen Siswa Rohis
+            <h2 className="mt-1 text-xl font-black tracking-wide text-white md:text-3xl">
+              Manajemen Siswa
             </h2>
             <div className="mt-3 flex items-center gap-2 text-teal-100/90 md:mt-4">
               <CalendarDays className="h-3.5 w-3.5 md:h-4 md:w-4" />
@@ -890,7 +890,7 @@ export default function DataSiswaPage() {
       >
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-3xl p-0">
           {/* Header gradient */}
-          <div className="relative flex flex-col items-center bg-gradient-to-b from-red-50 to-background px-6 pt-8 pb-5 text-center dark:from-red-950/30">
+          <div className="relative flex flex-col items-center bg-linear-to-b from-red-50 to-background px-6 pt-8 pb-5 text-center dark:from-red-950/30">
             <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-md ring-1 ring-red-100 dark:bg-red-950/60 dark:ring-red-900/40">
               <Trash2 className="h-7 w-7 text-red-500 dark:text-red-400" />
             </div>

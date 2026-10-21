@@ -24,12 +24,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const supabase = await createClient()
+    const lock = await cronTryClaimLock(null, "system-monitoring-cleanup")
 
-    const lock = await cronTryClaimLock(supabase, "system-monitoring-cleanup")
-
-    // 2. Call cleanup database function with default 90 days retention
-    const { data, error } = await supabase.rpc(
+    // 2. Call cleanup via MySQL RPC adapter
+    const db = await createClient()
+    const { data, error } = await db.rpc(
       "cleanup_system_monitoring",
       { retention_days: 90 }
     )

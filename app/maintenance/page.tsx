@@ -64,7 +64,7 @@ export default function MaintenancePage() {
       <div className="mb-10 max-w-md space-y-3 text-center">
         <h1 className="text-3xl font-black text-foreground">Dalam Perawatan</h1>
         <p className="leading-relaxed text-muted-foreground">
-          Maaf, sistem absensi Rohis sedang dalam perawatan dan peningkatan.
+          Maaf, sistem absensi Sholat sedang dalam perawatan dan peningkatan.
           Kami akan segera kembali online!
         </p>
       </div>

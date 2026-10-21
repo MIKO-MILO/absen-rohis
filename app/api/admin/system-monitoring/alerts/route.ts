@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
     const filterHourEnd = now.getHours()
     const isSameDay = startDateStr === endDateStr
 
-    // Fetch metrics using RPC
+    // Fetch metrics using MySQL adapter RPC
     const { data: dbRows, error: dbErr } = await supabase.rpc(
       "get_active_alerts_metrics",
       {
@@ -94,7 +94,10 @@ export async function GET(req: NextRequest) {
 
     const activeAlerts: TriggeredAlert[] = []
 
-    for (const r of dbRows ?? []) {
+    type AlertMetricRow = { endpoint: string; method: string; total_requests: number; error_rate: number; avg_response_time: number }
+    const alertRows = (dbRows ?? []) as unknown as AlertMetricRow[]
+
+    for (const r of alertRows) {
       const totalRequests = Number(r.total_requests || 0)
       const errorRate = Number(r.error_rate || 0)
       const avgRt = Number(r.avg_response_time || 0)

@@ -72,10 +72,15 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
     const finalData = (data ?? []).map((row) => {
       const adminArr = (
         row as unknown as {
-          admin?: Array<{ nama: string | null; role: string | null }> | null
+          admin?:
+            | Array<{ nama: string | null; role: string | null }>
+            | { nama: string | null; role: string | null }
+            | null
         }
       ).admin
-      const adminObj = Array.isArray(adminArr) ? adminArr[0] : undefined
+      const adminObj = Array.isArray(adminArr)
+        ? adminArr[0]
+        : adminArr
       return {
         id: row.id,
         admin_id: row.admin_id,

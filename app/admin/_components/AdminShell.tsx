@@ -216,7 +216,7 @@ const SidebarContent = ({
           </div>
           <div>
             <p className="text-xs leading-none font-black text-foreground">
-              Absen Rohis
+              Absen
             </p>
             <p className="mt-0.5 text-[10px] text-muted-foreground">
               Admin Panel

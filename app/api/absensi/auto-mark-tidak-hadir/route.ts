@@ -17,6 +17,22 @@ import {
 } from "@/lib/cost-guard"
 import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
 
+// Konversi Date ke string tanggal YYYY-MM-DD dalam WIB (UTC+7).
+// JANGAN pakai toISOString() karena mengembalikan UTC (bisa bergeser sehari).
+function toWIBLocalDateString(d: Date): string {
+  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000)
+  const yyyy = wib.getUTCFullYear()
+  const mm = String(wib.getUTCMonth() + 1).padStart(2, "0")
+  const dd = String(wib.getUTCDate()).padStart(2, "0")
+  return `${yyyy}-${mm}-${dd}`
+}
+
+// Hari dalam minggu dalam WIB (0 = Minggu, 5 = Jumat).
+function getWIBDay(d: Date): number {
+  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000)
+  return wib.getUTCDay()
+}
+
 export const POST = withRequestMetrics(async function POST(req: NextRequest) {
   costGuardObserveRequest(req)
   const emergencyResp = emergencyModeResponseIfActive(req)
@@ -52,7 +68,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
     }
 
     const now = new Date()
-    const isFriday = now.getDay() === 5
+    const isFriday = getWIBDay(now) === 5
 
     if (!isFriday && !config.ENABLE_SIMULATION) {
       return NextResponse.json(
@@ -61,11 +77,11 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       )
     }
 
-    const today = now.toISOString().split("T")[0]
+    const today = toWIBLocalDateString(now)
     const supabase = await createClient()
 
     const lock = await cronTryClaimLock(
-      supabase,
+      null,
       `auto-mark-tidak-hadir:${today}`,
       600
     )

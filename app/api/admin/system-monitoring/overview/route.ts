@@ -68,7 +68,7 @@ export async function GET(req: NextRequest) {
     const endDateStr = now.toISOString().slice(0, 10)
 
     // ─── 1. Aggregate stats (total, success, error, avg RT) ────────────────
-    const { data: aggRows, error: aggErr } = await supabase
+    const { data: aggRowsRaw, error: aggErr } = await supabase
       .from("request_metrics")
       .select(
         "total_requests, success_count, error_count, total_response_time, bucket_date, bucket_hour"
@@ -77,6 +77,9 @@ export async function GET(req: NextRequest) {
       .lte("bucket_date", endDateStr)
 
     if (aggErr) throw aggErr
+
+    type MetricBucket = { total_requests: number; success_count: number; error_count: number; total_response_time: number; bucket_date: string; bucket_hour: number }
+    const aggRows = (aggRowsRaw ?? []) as unknown as MetricBucket[]
 
     let totalRequests = 0
     let successCount = 0
@@ -192,7 +195,7 @@ export async function GET(req: NextRequest) {
     const requestTrend = Array.from(trendMap.values())
 
     // ─── 4. Top endpoints (by requests, by errors) ─────────────────────────
-    const { data: epAgg, error: epErr } = await supabase
+    const { data: epAggRaw, error: epErr } = await supabase
       .from("request_metrics")
       .select(
         "endpoint, method, bucket_date, bucket_hour, total_requests, success_count, error_count, total_response_time"
@@ -200,6 +203,9 @@ export async function GET(req: NextRequest) {
       .gte("bucket_date", startDateStr)
       .lte("bucket_date", endDateStr)
     if (epErr) throw epErr
+
+    type EpBucket = { endpoint: string; method: string; bucket_date: string; bucket_hour: number; total_requests: number; success_count: number; error_count: number; total_response_time: number }
+    const epAgg = (epAggRaw ?? []) as unknown as EpBucket[]
 
     const byEp = new Map<string, TopEndpoint & { key: string }>()
     for (const r of epAgg ?? []) {
@@ -214,8 +220,8 @@ export async function GET(req: NextRequest) {
       if (!cur) {
         cur = {
           key,
-          endpoint: r.endpoint,
-          method: r.method,
+          endpoint: r.endpoint as string,
+          method: r.method as string,
           totalRequests: 0,
           successCount: 0,
           errorCount: 0,

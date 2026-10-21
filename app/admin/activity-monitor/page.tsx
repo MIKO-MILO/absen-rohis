@@ -39,7 +39,6 @@ interface ApiResponse {
 type LogLine = AuditActivity
 
 const POLL_MS = 3_000
-const LOG_CAP = 500
 
 type Range = "1h" | "6h" | "24h"
 
@@ -71,6 +70,11 @@ const ACTION_META: Record<
   create_siswa: { category: "SISWA", level: "INFO" },
   update_siswa: { category: "SISWA", level: "WARNING" },
   delete_siswa: { category: "SISWA", level: "ERROR" },
+  create_kelas: { category: "CLASSES", level: "INFO" },
+  delete_kelas: { category: "CLASSES", level: "ERROR" },
+  create_divisi: { category: "DIVISI", level: "INFO" },
+  auto_mark_tidak_hadir: { category: "SYSTEM", level: "WARNING" },
+  system_cleanup: { category: "SYSTEM", level: "INFO" },
   start_impersonation: { category: "SECURITY", level: "WARNING" },
   stop_impersonation: { category: "SECURITY", level: "INFO" },
 }
@@ -91,6 +95,11 @@ const ACTION_MSG: Record<string, string> = {
   create_siswa: "menambah siswa baru",
   update_siswa: "mengubah data siswa",
   delete_siswa: "menghapus siswa",
+  create_kelas: "menambah kelas baru",
+  delete_kelas: "menghapus kelas",
+  create_divisi: "menambah divisi baru",
+  auto_mark_tidak_hadir: "menjalankan auto-mark tidak hadir",
+  system_cleanup: "melakukan pembersihan sistem",
   start_impersonation: "memulai impersonation",
   stop_impersonation: "mengakhiri impersonation",
 }
@@ -322,7 +331,6 @@ export default function ActivityMonitorPage() {
           range: r,
           type: "audit",
           page: "1",
-          limit: "50",
           _t: Date.now().toString(),
         })
         if (s) params.set("search", s)
@@ -367,7 +375,6 @@ export default function ActivityMonitorPage() {
 
         const params = new URLSearchParams({
           type: "audit",
-          limit: "50",
           _t: Date.now().toString(),
         })
         if (opts.lastId !== null) {
@@ -408,12 +415,7 @@ export default function ActivityMonitorPage() {
           return { auditEvents: prev.auditEvents + newRows.length }
         })
 
-        setLogLines((prev) => {
-          const merged = [...prev, ...newRows]
-          return merged.length > LOG_CAP
-            ? merged.slice(merged.length - LOG_CAP)
-            : merged
-        })
+        setLogLines((prev) => [...prev, ...newRows])
 
         if (!isAtBottomRef.current) {
           setPendingCount((c) => c + newRows.length)
@@ -662,7 +664,10 @@ export default function ActivityMonitorPage() {
             </div>
           )}
 
-          <div ref={scrollRef} className="flex-1 overflow-y-auto py-1">
+          <div
+            ref={scrollRef}
+            className="flex-1 overflow-y-auto py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {initialLoading && (
               <div className="space-y-2 px-4 py-3">
                 {Array.from({ length: 9 }).map((_, i) => (

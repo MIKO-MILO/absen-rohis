@@ -6,12 +6,20 @@ import { AdminShell } from "../_components/AdminShell"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { UserPlus, CheckCircle2, AlertCircle, ArrowLeft } from "lucide-react"
+import {
+  UserPlus,
+  CheckCircle2,
+  AlertCircle,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+} from "lucide-react"
 
 interface AdminFormType {
   nama: string
   username: string
   password: string
+  confirmPassword: string
   role: "admin" | "superadmin"
 }
 
@@ -30,20 +38,39 @@ function Field({
   error?: string
   onChange: (v: string) => void
 }) {
+  const [show, setShow] = useState(false)
+  const isPassword = type === "password"
+
   return (
     <div className="flex flex-col gap-1.5">
       <Label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
         {label}
       </Label>
-      <Input
-        type={type}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`h-11 rounded-xl border bg-muted/50 px-4 text-sm focus-visible:ring-primary ${
-          error ? "border-destructive/50" : "border-border"
-        }`}
-      />
+      <div className="relative">
+        <Input
+          type={isPassword ? (show ? "text" : "password") : type}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`h-11 rounded-xl border bg-muted/50 text-sm transition-all focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none ${
+            isPassword ? "pr-11 pl-4" : "px-4"
+          } ${error ? "border-destructive/50" : "border-border"}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShow((s) => !s)}
+            aria-label={show ? "Sembunyikan password" : "Tampilkan password"}
+            className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {show ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </button>
+        )}
+      </div>
       {error && (
         <p className="flex items-center gap-1 text-xs text-destructive">
           <AlertCircle className="h-3 w-3" /> {error}
@@ -60,6 +87,7 @@ export default function TambahAdminPage() {
     nama: "",
     username: "",
     password: "",
+    confirmPassword: "",
     role: "admin",
   })
   const [loading, setLoading] = useState(false)
@@ -85,6 +113,10 @@ export default function TambahAdminPage() {
     if (!form.nama.trim()) e.nama = "Nama wajib diisi"
     if (!form.username.trim()) e.username = "Username wajib diisi"
     if (!form.password.trim()) e.password = "Password wajib diisi"
+    if (!form.confirmPassword.trim())
+      e.confirmPassword = "Konfirmasi password wajib diisi"
+    else if (form.password !== form.confirmPassword)
+      e.confirmPassword = "Konfirmasi password tidak sama"
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -97,7 +129,12 @@ export default function TambahAdminPage() {
       const res = await fetch("/api/admin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          nama: form.nama,
+          username: form.username,
+          password: form.password,
+          role: form.role,
+        }),
       })
 
       if (!res.ok) {
@@ -198,6 +235,7 @@ export default function TambahAdminPage() {
               />
               <Field
                 label="Username"
+                type="email"
                 placeholder="Masukkan username"
                 value={form.username}
                 error={errors.username}
@@ -235,16 +273,22 @@ export default function TambahAdminPage() {
                 </div>
               </div>
 
-              <div className="md:col-span-2">
-                <Field
-                  label="Password"
-                  placeholder="Masukkan password"
-                  type="password"
-                  value={form.password}
-                  error={errors.password}
-                  onChange={(v) => setForm({ ...form, password: v })}
-                />
-              </div>
+              <Field
+                label="Password"
+                placeholder="Masukkan password"
+                type="password"
+                value={form.password}
+                error={errors.password}
+                onChange={(v) => setForm({ ...form, password: v })}
+              />
+              <Field
+                label="Konfirmasi Password"
+                placeholder="Ulangi password"
+                type="password"
+                value={form.confirmPassword}
+                error={errors.confirmPassword}
+                onChange={(v) => setForm({ ...form, confirmPassword: v })}
+              />
             </div>
 
             <div className="mt-10 flex items-center justify-end gap-3 border-t border-border pt-8">

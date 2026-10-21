@@ -3,7 +3,7 @@
  * Hanya untuk dipanggil di server-side!
  */
 
-import { createClient } from "./supabaseServer"
+import { queryOne } from "./db"
 import { DEFAULT_CONFIG, type TestConfig } from "./client-config"
 import type { Json } from "./supabase-types"
 
@@ -16,15 +16,27 @@ function isJsonObject(v: Json): v is { [key: string]: Json | undefined } {
  */
 export async function getGlobalConfig(): Promise<TestConfig> {
   try {
-    const supabaseServer = await createClient()
-    const { data, error } = await supabaseServer
-      .from("system_settings")
-      .select("config")
-      .eq("id", 1)
-      .single()
+    const row = await queryOne<{
+      config: string | Record<string, unknown> | null
+    }>("SELECT `config` FROM `system_settings` WHERE `id` = 1 LIMIT 1")
 
-    if (error || !data || !isJsonObject(data.config)) return DEFAULT_CONFIG
-    const configObj = data.config as unknown as Partial<TestConfig>
+    if (!row || !row.config) return DEFAULT_CONFIG
+
+    // mysql2 otomatis mem-parse kolom JSON menjadi objek JavaScript.
+    // Tangani kedua kasus: string (raw) maupun objek (sudah di-parse).
+    let parsed: Json
+    if (typeof row.config === "string") {
+      try {
+        parsed = JSON.parse(row.config) as Json
+      } catch {
+        return DEFAULT_CONFIG
+      }
+    } else {
+      parsed = row.config as Json
+    }
+
+    if (!isJsonObject(parsed)) return DEFAULT_CONFIG
+    const configObj = parsed as unknown as Partial<TestConfig>
     return { ...DEFAULT_CONFIG, ...configObj }
   } catch {
     return DEFAULT_CONFIG

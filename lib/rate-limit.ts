@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
-import { createClient } from "./supabaseServer"
+import mysql from "mysql2/promise"
+import { getPool } from "./db"
 import { COST_SAFETY } from "./cost-safety"
 
 interface RateLimitInput {
@@ -20,35 +21,98 @@ interface RateLimitResult {
   resetAt: Date
 }
 
-export async function checkRateLimit(input: RateLimitInput): Promise<RateLimitResult> {
-  const failClosed = input.failClosed ?? false
-  const defaultReset = new Date(Date.now() + input.windowSeconds * 1000)
+// State inisialisasi tabel rate limit (singleton per server instance)
+const globalForRateLimit = global as unknown as {
+  rateLimitInitialized: boolean | undefined
+}
+
+/**
+ * Pastikan tabel rate_limit_buckets ada.
+ */
+async function ensureRateLimitTable(pool: mysql.Pool) {
+  if (globalForRateLimit.rateLimitInitialized) return
 
   try {
-    const supabase = await createClient()
-    const { data, error } = await supabase.rpc("check_rate_limit", {
-      p_key: input.key,
-      p_limit: input.limit,
-      p_window_seconds: input.windowSeconds,
-    })
+    // Pastikan tabel ada
+    await pool.execute(
+      `CREATE TABLE IF NOT EXISTS \`rate_limit_buckets\` (
+        \`key\`        VARCHAR(255) NOT NULL PRIMARY KEY,
+        \`count\`      INT UNSIGNED NOT NULL DEFAULT 1,
+        \`window_start\` BIGINT UNSIGNED NOT NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
+    )
 
-    if (error || !data || (data as Array<{ allowed: unknown }>).length === 0) {
-      throw error || new Error("Gagal memproses rate limit di database")
+    // Cek kolom window_start (MySQL < 8.0 support)
+    const [cols] = await pool.execute(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS 
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rate_limit_buckets' 
+       AND COLUMN_NAME = 'window_start' LIMIT 1`
+    )
+    if ((cols as unknown[]).length === 0) {
+      await pool.execute(
+        `ALTER TABLE \`rate_limit_buckets\` ADD COLUMN \`window_start\` BIGINT UNSIGNED NOT NULL DEFAULT 0`
+      )
     }
 
-    const row = (data as Array<{ allowed: unknown; remaining?: unknown; reset_at?: unknown }>)[0]
-    return {
-      allowed: Boolean(row.allowed),
-      remaining: Number(row.remaining ?? 0),
-      resetAt: new Date((row.reset_at as string | number | Date) ?? defaultReset),
+    globalForRateLimit.rateLimitInitialized = true
+  } catch (err) {
+    console.error("[RATE LIMIT] Gagal inisialisasi tabel:", err)
+    // Jangan set initialized=true agar bisa coba lagi next time
+  }
+}
+
+/**
+ * Rate limit berbasis tabel `rate_limit_buckets` di MySQL.
+ * Pakai sliding window dengan UPSERT atomic.
+ */
+export async function checkRateLimit(
+  input: RateLimitInput
+): Promise<RateLimitResult> {
+  const failClosed = input.failClosed ?? false
+  const nowMs = Date.now()
+  const windowMs = input.windowSeconds * 1000
+  const windowStart = nowMs - windowMs // start of current sliding window
+  const resetAt = new Date(nowMs + windowMs)
+
+  try {
+    const pool = getPool()
+
+    // Inisialisasi tabel (hanya sekali)
+    await ensureRateLimitTable(pool)
+
+    // Atomic upsert: reset counter jika window sudah lewat, otherwise increment
+    await pool.execute(
+      `INSERT INTO \`rate_limit_buckets\` (\`key\`, \`count\`, \`window_start\`)
+       VALUES (?, 1, ?)
+       ON DUPLICATE KEY UPDATE
+         \`count\`        = IF(\`window_start\` < ?, 1, \`count\` + 1),
+         \`window_start\` = IF(\`window_start\` < ?, VALUES(\`window_start\`), \`window_start\`)`,
+      [input.key, nowMs, windowStart, windowStart]
+    )
+
+    // Baca nilai setelah upsert
+    const [rows] = await pool.execute(
+      `SELECT \`count\`, \`window_start\` FROM \`rate_limit_buckets\` WHERE \`key\` = ? LIMIT 1`,
+      [input.key]
+    )
+
+    const row = (rows as Array<{ count: number; window_start: number }>)[0]
+    if (!row) {
+      return { allowed: true, remaining: input.limit - 1, resetAt }
     }
+
+    const count = Number(row.count)
+    const rowResetAt = new Date(Number(row.window_start) + windowMs)
+    const remaining = Math.max(0, input.limit - count)
+    const allowed = count <= input.limit
+
+    return { allowed, remaining, resetAt: rowResetAt }
   } catch (err) {
     console.error("[RATE LIMIT] Gagal melakukan checking:", err)
-
     if (failClosed) {
-      return { allowed: false, remaining: 0, resetAt: defaultReset }
+      return { allowed: false, remaining: 0, resetAt }
     }
-    return { allowed: true, remaining: 1, resetAt: defaultReset }
+    return { allowed: true, remaining: 1, resetAt }
   }
 }
 
@@ -56,14 +120,16 @@ export function rateLimitErrorResponse(resetAt?: Date) {
   return NextResponse.json(
     {
       success: false,
-      message: "Terlalu banyak request. Silakan coba lagi nanti.",
+      error: "Terlalu banyak request. Silakan coba lagi nanti.",
     },
     {
       status: 429,
       headers: {
         "Retry-After": Math.max(
           1,
-          Math.ceil(((resetAt?.getTime() ?? Date.now() + 60_000) - Date.now()) / 1000)
+          Math.ceil(
+            ((resetAt?.getTime() ?? Date.now() + 60_000) - Date.now()) / 1000
+          )
         ).toString(),
       },
     }
@@ -101,6 +167,7 @@ export async function checkRateLimitPreset(input: RateLimitPresetInput) {
   const cfg = COST_SAFETY.rateLimit
   let limit: number
   let failClosed = input.failClosed ?? false
+
   switch (input.scope) {
     case "public":
       limit = cfg.publicPerMin

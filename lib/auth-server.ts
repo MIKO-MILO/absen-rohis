@@ -9,10 +9,10 @@ import {
 } from "./auth-client"
 import { ADMIN_ROLES } from "./auth-client"
 import { getGlobalConfig } from "./server-config"
-import { createClient } from "./supabaseServer"
+import { queryOne } from "./db"
 
-export const SESSION_COOKIE_NAME = "absen_rohis_session"
-export const IMPERSONATION_COOKIE_NAME = "absen_rohis_impersonation"
+export const SESSION_COOKIE_NAME = "absen_session"
+export const IMPERSONATION_COOKIE_NAME = "absen_impersonation"
 
 export interface ImpersonationCookieData {
   adminId: number
@@ -196,17 +196,12 @@ async function fetchTargetUserFromDB(
   targetRole: "siswa" | "panitia"
 ): Promise<SessionData | null> {
   try {
-    const supabase = await createClient()
-
     if (targetRole === "siswa") {
-      const { data: userData, error } = await supabase
-        .from("users")
-        .select("*")
-        .eq("id", targetUserId)
-        .maybeSingle()
-
-      if (error || !userData) return null
-
+      const userData = await queryOne<{ id: number; nama: string | null; kelas: string | null }>(
+        "SELECT `id`, `nama`, `kelas` FROM `users` WHERE `id` = ? LIMIT 1",
+        [targetUserId]
+      )
+      if (!userData) return null
       return {
         id: userData.id,
         nama: userData.nama ?? "",
@@ -214,14 +209,11 @@ async function fetchTargetUserFromDB(
         kelas: userData.kelas ?? undefined,
       }
     } else {
-      const { data: panitiaData, error } = await supabase
-        .from("panitia")
-        .select("*")
-        .eq("id", targetUserId)
-        .maybeSingle()
-
-      if (error || !panitiaData) return null
-
+      const panitiaData = await queryOne<{ id: number; nama: string | null; divisi: string | null }>(
+        "SELECT `id`, `nama`, `divisi` FROM `panitia` WHERE `id` = ? LIMIT 1",
+        [targetUserId]
+      )
+      if (!panitiaData) return null
       return {
         id: panitiaData.id,
         nama: panitiaData.nama ?? "",

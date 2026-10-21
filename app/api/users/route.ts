@@ -67,7 +67,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
       const { data, error: listErr } = await listQuery
       if (listErr) throw listErr
       return NextResponse.json({
-        data: (data ?? []) as UserRow[],
+        data: (data ?? []) as unknown as UserRow[],
         total: count ?? 0,
         page,
         pageSize,
@@ -78,7 +78,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
     listQuery = listQuery.limit(HARD_LIST_LIMIT)
     const { data, error } = await listQuery
     if (error) throw error
-    return NextResponse.json((data ?? []) as UserRow[])
+    return NextResponse.json((data ?? []) as unknown as UserRow[])
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })

@@ -44,7 +44,14 @@ import { Button } from "@/components/ui/button"
 import { AbsensiExportButton } from "@/components/AbsensiExportButton"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type AbsenStatus = "hadir" | "haid" | "tidak_hadir" | "belum_absen"
+type AbsenStatus = "hadir" | "berhalangan" | "tidak_hadir" | "belum_absen"
+
+// Tanggal lokal (WIB) — JANGAN pakai toISOString() yang mengembalikan UTC
+// sehingga bisa bergeser mundur satu hari.
+function getTodayDateStr(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
 
 interface UserRecord {
   id: number
@@ -82,8 +89,8 @@ const STATUS_META: Record<
     bg: "bg-primary/10",
     icon: UserCheck,
   },
-  haid: {
-    label: "Haid",
+  berhalangan: {
+    label: "berhalangan",
     dot: "bg-blue-400",
     badge: "bg-blue-500/10 text-blue-500 border-blue-500/20",
     color: "text-blue-500",
@@ -109,12 +116,12 @@ const STATUS_META: Record<
   },
 }
 
-type Tab = "Semua" | "Hadir" | "Haid" | "Tidak Hadir" | "Belum Absen"
+type Tab = "Semua" | "Hadir" | "berhalangan" | "Tidak Hadir" | "Belum Absen"
 
 const TAB_TO_STATUS: Record<Tab, AbsenStatus | null> = {
   Semua: null,
   Hadir: "hadir",
-  Haid: "haid",
+  berhalangan: "berhalangan",
   "Tidak Hadir": "tidak_hadir",
   "Belum Absen": "belum_absen",
 }
@@ -129,9 +136,7 @@ export default function MonitoringPage() {
   const [search, setSearch] = useState("")
   const [filterKelas, setFilterKelas] = useState("")
   const [activeTab, setActiveTab] = useState<Tab>("Semua")
-  const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split("T")[0]
-  )
+  const [selectedDate, setSelectedDate] = useState(getTodayDateStr())
   const [selectedSort, setSelectedSort] = useState("nama-asc")
   const [showExportModal, setShowExportModal] = useState(false)
   const [exportAllClasses, setExportAllClasses] = useState(false)
@@ -251,7 +256,7 @@ export default function MonitoringPage() {
 
   const monitoringData = useMemo(() => {
     const now = new Date()
-    const todayStr = now.toISOString().split("T")[0]
+    const todayStr = getTodayDateStr()
     const isPastDeadline =
       selectedDate < todayStr ||
       (selectedDate === todayStr && now.getHours() >= 14)
@@ -323,7 +328,9 @@ export default function MonitoringPage() {
   const summary = useMemo(() => {
     const total = filteredData.length
     const hadir = filteredData.filter((d) => d.status === "hadir").length
-    const haid = filteredData.filter((d) => d.status === "haid").length
+    const berhalangan = filteredData.filter(
+      (d) => d.status === "berhalangan"
+    ).length
     const tidakHadir = filteredData.filter(
       (d) => d.status === "tidak_hadir"
     ).length
@@ -331,19 +338,19 @@ export default function MonitoringPage() {
       (d) => d.status === "belum_absen"
     ).length
 
-    return { total, hadir, haid, tidakHadir, belumAbsen }
+    return { total, hadir, berhalangan, tidakHadir, belumAbsen }
   }, [filteredData])
 
   const activeFilterCount = [
     search !== "",
     activeTab !== "Semua",
-    selectedDate !== new Date().toISOString().split("T")[0],
+    selectedDate !== getTodayDateStr(),
   ].filter(Boolean).length
 
   const resetFilters = () => {
     setSearch("")
     setActiveTab("Semua")
-    setSelectedDate(new Date().toISOString().split("T")[0])
+    setSelectedDate(getTodayDateStr())
     setSelectedSort("nama-asc")
     setPage(1)
   }
@@ -366,7 +373,7 @@ export default function MonitoringPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id: userId,
-          status: newStatus === "haid" ? "berhalangan" : "hadir",
+          status: newStatus === "berhalangan" ? "berhalangan" : "hadir",
           tanggal: selectedDate, // Kirim tanggal yang sedang dilihat
           admin_id: adminId, // Kirim ID admin yang merubah
           qr_token: "MANUAL_UPDATE", // Flag untuk update manual oleh admin
@@ -405,9 +412,9 @@ export default function MonitoringPage() {
         {/* ── Banner ── */}
         <AttendanceBanner
           title={
-            selectedDate === new Date().toISOString().split("T")[0]
-              ? "Monitoring Siswa Rohis"
-              : "Arsip Kehadiran Rohis"
+            selectedDate === getTodayDateStr()
+              ? "Monitoring Sholat SMKN 4 Malang"
+              : "Arsip Kehadiran Sholat"
           }
           subtitle="Data Siswa"
           date={displayDateStr}
@@ -415,7 +422,7 @@ export default function MonitoringPage() {
           summary={{
             total: summary.total,
             hadir: summary.hadir,
-            haid: summary.haid,
+            berhalangan: summary.berhalangan,
             tidak_hadir: summary.tidakHadir,
             belum_absen: summary.belumAbsen,
           }}
@@ -443,8 +450,8 @@ export default function MonitoringPage() {
                 "bg-teal-500/10 text-teal-600 dark:bg-teal-400/10 dark:text-teal-400",
             },
             {
-              label: "Haid",
-              value: summary.haid,
+              label: "berhalangan",
+              value: summary.berhalangan,
               sub: "Berhalangan sholat",
               icon: Clock,
               color: "text-blue-600 dark:text-blue-400",
@@ -901,7 +908,7 @@ export default function MonitoringPage() {
         statuses={[
           { value: "Semua", label: "Semua" },
           { value: "Hadir", label: "Hadir" },
-          { value: "Haid", label: "Haid" },
+          { value: "berhalangan", label: "berhalangan" },
           { value: "Tidak Hadir", label: "Tidak Hadir" },
           { value: "Belum Absen", label: "Belum Absen" },
         ]}

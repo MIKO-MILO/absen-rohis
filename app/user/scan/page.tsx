@@ -56,7 +56,7 @@ const PILIHAN_CONFIG = {
   },
   berhalangan: {
     label: "Berhalangan",
-    desc: "Haid",
+    desc: "Saya tidak mengikuti sholat Dzuhur",
     icon: XCircle,
     active: "border-red-400 bg-red-500/20",
     inactive: "border-border/10 bg-muted/5",
@@ -219,29 +219,35 @@ function ScanQRContent() {
 
       try {
         // iOS-friendly constraints dengan exact untuk mode environment agar lebih reliable
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as unknown as { MSStream?: unknown }).MSStream
-        
+        const isIOS =
+          /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+          !(window as unknown as { MSStream?: unknown }).MSStream
+
         const constraints: MediaStreamConstraints = {
-          video: isIOS && mode === "environment" 
-            ? {
-                facingMode: { exact: "environment" }, // iOS butuh exact
-                width: { ideal: 1280 },
-                height: { ideal: 720 }
-              }
-            : {
-                facingMode: { ideal: mode },
-                width: { ideal: 1280 },
-                height: { ideal: 720 }
-              },
+          video:
+            isIOS && mode === "environment"
+              ? {
+                  facingMode: { exact: "environment" }, // iOS butuh exact
+                  width: { ideal: 1280 },
+                  height: { ideal: 720 },
+                }
+              : {
+                  facingMode: { ideal: mode },
+                  width: { ideal: 1280 },
+                  height: { ideal: 720 },
+                },
           audio: false,
         }
-        
+
         let stream: MediaStream
         try {
           stream = await navigator.mediaDevices.getUserMedia(constraints)
         } catch (constraintErr) {
           // Fallback: jika exact facingMode gagal (misalnya perangkat satu kamera), coba tanpa exact
-          console.warn("Exact facingMode failed, falling back to ideal:", constraintErr)
+          console.warn(
+            "Exact facingMode failed, falling back to ideal:",
+            constraintErr
+          )
           stream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: mode } },
             audio: false,
@@ -374,12 +380,12 @@ function ScanQRContent() {
                 try {
                   const url = new URL(text)
                   const t = url.searchParams.get("token")
-                  if (t && t.startsWith("ROHIS-DZUHUR-")) {
+                  if (t && t.startsWith("TOKEN-DZUHUR-")) {
                     setToken(t)
                     handleScanSuccess()
                   }
                 } catch {}
-              } else if (text.startsWith("ROHIS-DZUHUR-")) {
+              } else if (text.startsWith("TOKEN-DZUHUR-")) {
                 setToken(text)
                 handleScanSuccess()
               }
@@ -402,16 +408,19 @@ function ScanQRContent() {
           videoRef.current.srcObject = null
         }
         setScanState("error")
-        
+
         // Error message lebih informatif untuk iOS
         let msg = "Gagal mengakses kamera."
         if (err instanceof Error) {
           if (err.name === "NotAllowedError") {
-            msg = "Izin kamera ditolak. Buka Pengaturan Safari → izinkan akses kamera untuk situs ini."
+            msg =
+              "Izin kamera ditolak. Buka Pengaturan Safari → izinkan akses kamera untuk situs ini."
           } else if (err.name === "NotFoundError") {
-            msg = "Kamera tidak ditemukan. Pastikan perangkat memiliki kamera belakang."
+            msg =
+              "Kamera tidak ditemukan. Pastikan perangkat memiliki kamera belakang."
           } else if (err.name === "NotReadableError") {
-            msg = "Kamera sedang digunakan aplikasi lain. Tutup aplikasi lain dan coba lagi."
+            msg =
+              "Kamera sedang digunakan aplikasi lain. Tutup aplikasi lain dan coba lagi."
           } else if (err.name === "OverconstrainedError") {
             msg = "Kamera tidak mendukung mode yang diminta. Coba ganti kamera."
           } else {
@@ -584,7 +593,6 @@ function ScanQRContent() {
         onLogout={handleSessionLogout}
       />
       {/* Camera feed — atribut lengkap agar iOS Safari mau autoplay */}
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <video
         ref={videoRef}
         className="absolute inset-0 h-full w-full object-cover"
@@ -697,7 +705,7 @@ function ScanQRContent() {
               <div className="flex flex-col gap-2">
                 <Button
                   onClick={() => {
-                    setToken("ROHIS-DZUHUR-SIMULASI-TOKEN")
+                    setToken("TOKEN-DZUHUR-SIMULASI-TOKEN")
                     handleScanSuccess()
                   }}
                   disabled={!cameraReady}

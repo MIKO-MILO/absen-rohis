@@ -307,7 +307,7 @@ async function fetchUsersByClass(
     throw error
   }
 
-  return (data ?? []).map((raw) => normalizeUserRecord(raw))
+  return (data ?? []).map((raw) => normalizeUserRecord(raw as Parameters<typeof normalizeUserRecord>[0]))
 }
 
 async function fetchAbsensiByClass(
@@ -381,7 +381,7 @@ async function fetchAllClassesData(
 
   if (usersError) throw usersError
 
-  const typedAllUsers = (allUsers ?? []).map((raw) => normalizeUserRecord(raw))
+  const typedAllUsers = (allUsers ?? []).map((raw) => normalizeUserRecord(raw as Parameters<typeof normalizeUserRecord>[0]))
 
   const uniqueClasses = [
     ...new Set(typedAllUsers.map((u) => u.kelas as string)),

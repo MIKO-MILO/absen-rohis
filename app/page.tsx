@@ -412,7 +412,7 @@ export default function LoginPage() {
           {/* ── Footer ── */}
           <div className="w-full max-w-md px-4 pb-8 text-center">
             <p className="text-xs text-muted-foreground/60">
-              © 2025 Rohis · Sistem Absensi Sholat
+              © 2026 Rohis IT Team · Sistem Absensi Sholat
             </p>
           </div>
         </div>
@@ -628,7 +628,7 @@ export default function LoginPage() {
           {/* ── Footer ── */}
           <div className="w-full max-w-md px-4 pb-8 text-center">
             <p className="text-xs text-muted-foreground/60">
-              © 2025 Rohis · Sistem Absensi Sholat
+              © 2026 Rohis IT Team · Sistem Absensi Sholat
             </p>
           </div>
         </div>

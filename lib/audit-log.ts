@@ -1,6 +1,5 @@
-import { createServiceClient } from "./supabaseServer"
+import { query, queryOne } from "./db"
 import { type SessionData } from "./auth-client"
-import type { AuditLogInsert } from "./app-types"
 
 export type AuditAction =
   | "login"
@@ -44,22 +43,15 @@ export interface CreateAuditLogParams {
 
 let cachedFallbackAdminId: number | null = null
 
-type SupabaseClient = Awaited<ReturnType<typeof createServiceClient>>
-
-async function getFallbackAdminId(
-  supabase: SupabaseClient
-): Promise<number | null> {
+async function getFallbackAdminId(): Promise<number | null> {
   if (cachedFallbackAdminId !== null) return cachedFallbackAdminId
   try {
-    const { data } = await supabase
-      .from("admin")
-      .select("id")
-      .order("id", { ascending: true })
-      .limit(1)
-      .maybeSingle()
-    if (data && typeof data.id === "number") {
-      cachedFallbackAdminId = data.id
-      return data.id
+    const row = await queryOne<{ id: number }>(
+      "SELECT `id` FROM `admin` ORDER BY `id` ASC LIMIT 1"
+    )
+    if (row && typeof row.id === "number") {
+      cachedFallbackAdminId = row.id
+      return row.id
     }
   } catch {
     /* ignore */
@@ -75,10 +67,6 @@ export async function createAuditLog(
 ): Promise<void> {
   try {
     const { actor, action, targetType, targetId, description } = params
-    // Pakai service role bypass RLS karena audit_logs biasanya tidak punya
-    // policy INSERT untuk role anon/public, dan insert dilakukan oleh API
-    // route handler yang sudah memverifikasi auth via requireAdminSession dll.
-    const supabase = await createServiceClient()
 
     let roleExtra = ` (${actor.role})`
     if (actor.role === "siswa") {
@@ -96,34 +84,22 @@ export async function createAuditLog(
     let resolvedAdminId = actor.id
 
     if (!isAdminActor) {
-      const fbId = await getFallbackAdminId(supabase)
+      const fbId = await getFallbackAdminId()
       if (fbId !== null) resolvedAdminId = fbId
     }
 
-    const payload: AuditLogInsert = {
-      admin_id: resolvedAdminId,
-      action,
-      target_user_id: targetId ?? null,
-      target_type: targetType ?? null,
-      description: finalDescription,
-    }
-    const { error } = await supabase.from("audit_logs").insert(payload)
-
-    if (error) {
-      console.error(
-        "[AUDIT-LOG] Failed to create audit log:",
-        error,
-        "| payload:",
-        {
-          admin_id: resolvedAdminId,
-          actor_role: actor.role,
-          actor_nama: actor.nama,
-          actor_id_original: actor.id,
-          action,
-          description: finalDescription,
-        }
-      )
-    }
+    await query(
+      `INSERT INTO \`audit_logs\`
+         (admin_id, action, target_user_id, target_type, description)
+       VALUES (?, ?, ?, ?, ?)`,
+      [
+        resolvedAdminId,
+        action,
+        targetId ?? null,
+        targetType ?? null,
+        finalDescription,
+      ]
+    )
   } catch (err) {
     console.error("[AUDIT-LOG] Error creating audit log:", err)
   }

@@ -7,7 +7,6 @@ export async function POST(req: NextRequest) {
   try {
     // 1. Authorization: Superadmin-only
     const actor = await requireSuperadminSession()
-    const supabase = await createClient()
 
     // 2. Parse & Validate retentionDays
     let retentionDays = 90
@@ -27,8 +26,9 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // 3. Call database function
-    const { data, error } = await supabase.rpc(
+    // 3. Call cleanup via MySQL adapter
+    const db = await createClient()
+    const { data, error } = await db.rpc(
       "cleanup_system_monitoring",
       { retention_days: retentionDays }
     )

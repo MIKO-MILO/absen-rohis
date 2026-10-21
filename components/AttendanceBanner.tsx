@@ -10,7 +10,7 @@ interface AttendanceBannerProps {
   summary: {
     total: number
     hadir: number
-    haid: number
+    berhalangan: number
     tidak_hadir: number
     belum_absen?: number
   }
@@ -33,7 +33,7 @@ export function AttendanceBanner({
 
   const segments = [
     { label: "Hadir", value: summary.hadir, color: "#34d399" },
-    { label: "Haid", value: summary.haid, color: "#60a5fa" },
+    { label: "berhalangan", value: summary.berhalangan, color: "#60a5fa" },
     { label: "Tidak Hadir", value: summary.tidak_hadir, color: "#fb7185" },
     {
       label: "Belum Absen",

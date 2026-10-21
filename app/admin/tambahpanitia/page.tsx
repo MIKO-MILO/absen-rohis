@@ -22,6 +22,8 @@ import {
   Filter,
   Users,
   ChevronDown,
+  Eye,
+  EyeOff,
 } from "lucide-react"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -34,6 +36,7 @@ interface ManualFormType {
   jenisKelamin: string
   email: string
   password: string
+  confirmPassword: string
 }
 
 interface ImportRow {
@@ -121,20 +124,39 @@ function Field({
   error?: string
   onChange: (v: string) => void
 }) {
+  const [show, setShow] = useState(false)
+  const isPassword = type === "password"
+
   return (
     <div className="flex flex-col gap-1.5">
       <Label className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
         {label}
       </Label>
-      <Input
-        type={type}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`h-11 rounded-xl border bg-muted/50 px-4 text-sm focus-visible:ring-primary ${
-          error ? "border-destructive/50" : "border-border"
-        }`}
-      />
+      <div className="relative">
+        <Input
+          type={isPassword ? (show ? "text" : "password") : type}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`h-11 rounded-xl border bg-muted/50 text-sm transition-all focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none ${
+            isPassword ? "pr-11 pl-4" : "px-4"
+          } ${error ? "border-destructive/50" : "border-border"}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShow((s) => !s)}
+            aria-label={show ? "Sembunyikan password" : "Tampilkan password"}
+            className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {show ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </button>
+        )}
+      </div>
       {error && (
         <p className="flex items-center gap-1 text-xs text-destructive">
           <AlertCircle className="h-3 w-3" /> {error}
@@ -213,6 +235,7 @@ function ManualForm({
     jenisKelamin: "",
     email: "",
     password: "",
+    confirmPassword: "",
   })
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<Partial<ManualFormType>>({})
@@ -226,6 +249,10 @@ function ManualForm({
     else if (DUMMY_EMAIL_EXISTING.includes(form.email))
       e.email = "Email sudah terdaftar"
     if (!form.password.trim()) e.password = "Password wajib diisi"
+    if (!form.confirmPassword.trim())
+      e.confirmPassword = "Konfirmasi password wajib diisi"
+    else if (form.password !== form.confirmPassword)
+      e.confirmPassword = "Konfirmasi password tidak sama"
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -380,6 +407,18 @@ function ManualForm({
               onChange={(v) => {
                 setForm((p) => ({ ...p, password: v }))
                 setErrors((p) => ({ ...p, password: undefined }))
+              }}
+            />
+
+            <Field
+              label="Konfirmasi Password"
+              placeholder="Ulangi password"
+              type="password"
+              value={form.confirmPassword}
+              error={errors.confirmPassword}
+              onChange={(v) => {
+                setForm((p) => ({ ...p, confirmPassword: v }))
+                setErrors((p) => ({ ...p, confirmPassword: undefined }))
               }}
             />
           </div>

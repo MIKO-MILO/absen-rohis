@@ -113,7 +113,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       {} as Partial<TestConfig>
     )
 
-    const { data: existing, error: fetchError } = await supabase
+    const { data: existingRaw, error: fetchError } = await supabase
       .from("system_settings")
       .select("*")
       .single()
@@ -121,6 +121,8 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
     if (fetchError && fetchError.code !== "PGRST116") {
       throw fetchError
     }
+
+    const existing = existingRaw as unknown as SystemSettingsRow | null
 
     const currentMerged: TestConfig = {
       ...DEFAULT_CONFIG,
@@ -153,10 +155,10 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       if (error) {
         console.error("[CONFIG SAVE] Supabase UPDATE error:", error)
         throw new Error(
-          `DB Update Error (${error.code}): ${error.message}${error.details ? " — " + error.details : ""}${error.hint ? " (" + error.hint + ")" : ""}`
+          `DB Update Error (${error.code}): ${error.message}`
         )
       }
-      upserted = data
+      upserted = data as unknown as SystemSettingsRow | null
     } else {
       const insertPayload: SystemSettingsInsert = {
         config: finalConfig as unknown as Json,
@@ -174,10 +176,10 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       if (error) {
         console.error("[CONFIG SAVE] Supabase INSERT error:", error)
         throw new Error(
-          `DB Insert Error (${error.code}): ${error.message}${error.details ? " — " + error.details : ""}${error.hint ? " (" + error.hint + ")" : ""}`
+          `DB Insert Error (${error.code}): ${error.message}`
         )
       }
-      upserted = data
+      upserted = data as unknown as SystemSettingsRow | null
     }
 
     await createAuditLog({

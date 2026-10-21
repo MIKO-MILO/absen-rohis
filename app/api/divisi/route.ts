@@ -37,7 +37,7 @@ export async function GET(_req: NextRequest) {
       throw error
     }
 
-    const typedPanitia = (panitia ?? []) as PanitiaRow[]
+    const typedPanitia = (panitia ?? []) as unknown as PanitiaRow[]
 
     const uniqueDivisi = [
       ...new Set(
@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
       throw error
     }
 
-    const inserted = (data ?? []) as PanitiaRow[]
+    const inserted = (data ?? []) as unknown as PanitiaRow[]
     const targetId = inserted[0]?.id ?? undefined
 
     await createAuditLog({

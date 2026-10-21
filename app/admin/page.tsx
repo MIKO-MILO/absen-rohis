@@ -371,7 +371,7 @@ export default function AdminLoginPage() {
         </div>
 
         <p className="mt-8 text-center text-[10px] font-medium tracking-[0.2em] text-muted-foreground uppercase">
-          © 2025 Rohis Dev Team
+          © 2026 Rohis IT Team
         </p>
       </div>
     </div>

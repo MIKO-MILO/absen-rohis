@@ -35,7 +35,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
       )
     }
 
-    const rows = (data ?? []) as ClassesRow[]
+    const rows = (data ?? []) as unknown as ClassesRow[]
     const classNames = rows.map((r) => r.nama)
 
     return NextResponse.json({
@@ -99,7 +99,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
     const payload: ClassesInsert = { nama: namaRaw }
     const { data, error } = await supabase
       .from("classes")
-      .insert(payload)
+      .insert(payload as unknown as Record<string, unknown>)
       .select("id, nama, created_at")
       .single()
 
@@ -115,7 +115,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       actor,
       action: "create_kelas",
       targetType: "config",
-      targetId: (data as ClassesRow).id,
+      targetId: (data as unknown as ClassesRow).id,
       description: `${actor.nama} menambahkan kelas ${namaRaw}`,
     }).catch(() => {})
 
@@ -175,7 +175,7 @@ export const DELETE = withRequestMetrics(async function DELETE(
     const { error } = await supabase
       .from("classes")
       .delete()
-      .eq("id", (targetRow as ClassesRow).id)
+      .eq("id", (targetRow as unknown as ClassesRow).id)
 
     if (error) {
       console.error("[api/classes DELETE] Supabase error:", error)
@@ -189,7 +189,7 @@ export const DELETE = withRequestMetrics(async function DELETE(
       actor,
       action: "delete_kelas",
       targetType: "config",
-      targetId: (targetRow as ClassesRow).id,
+      targetId: (targetRow as unknown as ClassesRow).id,
       description: `${actor.nama} menghapus kelas ${nama}`,
     }).catch(() => {})
 

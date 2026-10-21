@@ -102,8 +102,11 @@ export async function GET(req: NextRequest) {
     // NOTE: search endpoint ILIKELY bisa di-filter di sisi Supabase juga,
     // tapi SDK sederhana kita lakukan in-memory saja setelah fetch.
 
-    const { data: rawRows, error } = await query
+    const { data: rawRowsRaw, error } = await query
     if (error) throw error
+
+    type RawRow = { endpoint: string; method: string; bucket_date: string; bucket_hour: number; total_requests: number; success_count: number; error_count: number; total_response_time: number }
+    const rawRows = (rawRowsRaw ?? []) as unknown as RawRow[]
 
     // ─── 4. In-memory aggregate per endpoint+method ────────────────────────
     interface AggRow {
@@ -142,8 +145,7 @@ export async function GET(req: NextRequest) {
       row.totalRequests += Number(r.total_requests || 0)
       row.successCount += Number(r.success_count || 0)
       row.errorCount += Number(r.error_count || 0)
-      row.totalRt += Number(r.total_response_time || 0)
-    }
+      row.totalRt += Number(r.total_response_time || 0)    }
 
     // ─── 5. Build enriched list ────────────────────────────────────────────
     interface EnrichedRow {

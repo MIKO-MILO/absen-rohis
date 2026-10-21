@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabaseClient"
+import { createClient } from "@/lib/supabaseServer"
 import { withRequestMetrics } from "@/lib/request-metrics"
 
 export const GET = withRequestMetrics(async function GET(req: Request) {
@@ -11,19 +11,20 @@ export const GET = withRequestMetrics(async function GET(req: Request) {
 
   const today = new Date().toLocaleDateString("sv-SE")
 
-  const { data, error } = await supabase
+  const db = await createClient()
+  const { data, error } = await db
     .from("absensi")
     .select("id")
     .eq("user_id", user_id)
     .eq("tanggal", today)
-    .in("status", ["hadir", "haid"])
+    .in("status", ["hadir", "berhalangan"])
     .limit(1)
 
   if (error) {
     return Response.json({ error: error.message }, { status: 500 })
   }
 
-  const sudahAbsen = data.length > 0
+  const sudahAbsen = Array.isArray(data) && data.length > 0
 
   return Response.json({ sudahAbsen })
 })

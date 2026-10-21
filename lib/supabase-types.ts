@@ -1,3 +1,11 @@
+/**
+ * lib/supabase-types.ts
+ * Stub types untuk kompatibilitas setelah migrasi ke MySQL.
+ * Import `Database` dan `Json` dari sini masih bekerja di semua file yang
+ * sebelumnya referensi ke Supabase generated types.
+ */
+
+// ─── Json ─────────────────────────────────────────────────────────────────────
 export type Json =
   | string
   | number
@@ -6,603 +14,147 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
+// ─── Row shapes (sinkron dengan skema MySQL) ───────────────────────────────────
+
+export interface AdminRow {
+  id: number
+  username: string | null
+  password: string | null
+  nama: string | null
+  role: "superadmin" | "admin" | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface UserRow {
+  id: number
+  nis: string | null
+  nama: string | null
+  kelas: string | null
+  jenis_kelamin: string | null
+  email: string | null
+  password: string | null
+  avatar: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface PanitiaRow {
+  id: number
+  nama: string | null
+  divisi: string | null
+  jenis_kelamin: string | null
+  email: string | null
+  password: string | null
+  avatar: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface AbsensiRow {
+  id: number
+  user_id: number | null
+  panitia_id: number | null
+  admin_id: number | null
+  tanggal: string | null
+  waktu: string | null
+  status: string | null
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface QrTokenRow {
+  id: number
+  token: string | null
+  aktif: boolean | null
+  panitia_id: number | null
+  expired_at: string | null
+  is_simulation: boolean | null
+  created_at: string | null
+}
+
+export interface ClassesRow {
+  id: number
+  nama: string
+  created_at: string | null
+}
+
+export interface SystemSettingsRow {
+  id: number
+  config: Json
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface AuditLogRow {
+  id: number
+  admin_id: number
+  action: string
+  target_type: string | null
+  target_user_id: number | null
+  target_panitia_id: number | null
+  description: string | null
+  created_at: string | null
+}
+
+export interface RequestMetricRow {
+  id: number
+  bucket_date: string
+  bucket_hour: number
+  endpoint: string
+  method: string
+  total_requests: number
+  success_count: number
+  error_count: number
+  total_response_time: number
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface ImpersonationSessionRow {
+  id: number
+  admin_id: number
+  target_user_id: number
+  target_role: string
+  active: boolean
+  ended_at: string | null
+  created_at: string | null
+}
+
+export interface CronLockRow {
+  id: number
+  key: string
+  locked_at: string
+  lock_expires_at: string
+}
+
+// ─── Database namespace shim (untuk import `Database["public"]["Tables"][...]`) ──
+
+type TableDef<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
+  Row: Row
+  Insert: Insert
+  Update: Update
+}
+
+type EnumDef = {
+  "role admin": "superadmin" | "admin"
+}
+
+export interface Database {
   public: {
     Tables: {
-      absensi: {
-        Row: {
-          admin_id: number | null
-          created_at: string
-          id: number
-          panitia_id: number | null
-          status: string | null
-          tanggal: string | null
-          updated_at: string | null
-          user_id: number | null
-          waktu: string | null
-        }
-        Insert: {
-          admin_id?: number | null
-          created_at?: string
-          id?: number
-          panitia_id?: number | null
-          status?: string | null
-          tanggal?: string | null
-          updated_at?: string | null
-          user_id?: number | null
-          waktu?: string | null
-        }
-        Update: {
-          admin_id?: number | null
-          created_at?: string
-          id?: number
-          panitia_id?: number | null
-          status?: string | null
-          tanggal?: string | null
-          updated_at?: string | null
-          user_id?: number | null
-          waktu?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "absensi_admin_id_fkey"
-            columns: ["admin_id"]
-            isOneToOne: false
-            referencedRelation: "admin"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "absensi_panitia_id_fkey"
-            columns: ["panitia_id"]
-            isOneToOne: false
-            referencedRelation: "panitia"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "absensi_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      admin: {
-        Row: {
-          created_at: string
-          id: number
-          nama: string | null
-          password: string | null
-          role: Database["public"]["Enums"]["role admin"] | null
-          username: string | null
-        }
-        Insert: {
-          created_at?: string
-          id?: number
-          nama?: string | null
-          password?: string | null
-          role?: Database["public"]["Enums"]["role admin"] | null
-          username?: string | null
-        }
-        Update: {
-          created_at?: string
-          id?: number
-          nama?: string | null
-          password?: string | null
-          role?: Database["public"]["Enums"]["role admin"] | null
-          username?: string | null
-        }
-        Relationships: []
-      }
-      audit_logs: {
-        Row: {
-          action: string
-          admin_id: number
-          created_at: string | null
-          description: string | null
-          id: number
-          target_panitia_id: number | null
-          target_type: string | null
-          target_user_id: number | null
-        }
-        Insert: {
-          action: string
-          admin_id: number
-          created_at?: string | null
-          description?: string | null
-          id?: number
-          target_panitia_id?: number | null
-          target_type?: string | null
-          target_user_id?: number | null
-        }
-        Update: {
-          action?: string
-          admin_id?: number
-          created_at?: string | null
-          description?: string | null
-          id?: number
-          target_panitia_id?: number | null
-          target_type?: string | null
-          target_user_id?: number | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "audit_logs_admin_id_fkey"
-            columns: ["admin_id"]
-            isOneToOne: false
-            referencedRelation: "admin"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "audit_logs_target_panitia_id_fkey"
-            columns: ["target_panitia_id"]
-            isOneToOne: false
-            referencedRelation: "panitia"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "audit_logs_target_user_id_fkey"
-            columns: ["target_user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      classes: {
-        Row: {
-          created_at: string | null
-          id: number
-          nama: string
-        }
-        Insert: {
-          created_at?: string | null
-          id?: never
-          nama: string
-        }
-        Update: {
-          created_at?: string | null
-          id?: never
-          nama?: string
-        }
-        Relationships: []
-      }
-      impersonation_sessions: {
-        Row: {
-          active: boolean | null
-          admin_id: number
-          ended_at: string | null
-          id: number
-          started_at: string | null
-          target_role: string
-          target_user_id: number
-        }
-        Insert: {
-          active?: boolean | null
-          admin_id: number
-          ended_at?: string | null
-          id?: number
-          started_at?: string | null
-          target_role: string
-          target_user_id: number
-        }
-        Update: {
-          active?: boolean | null
-          admin_id?: number
-          ended_at?: string | null
-          id?: number
-          started_at?: string | null
-          target_role?: string
-          target_user_id?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "impersonation_sessions_admin_id_fkey"
-            columns: ["admin_id"]
-            isOneToOne: false
-            referencedRelation: "admin"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      panitia: {
-        Row: {
-          created_at: string | null
-          divisi: string | null
-          email: string | null
-          id: number
-          jenis_kelamin: string | null
-          nama: string | null
-          password: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          divisi?: string | null
-          email?: string | null
-          id?: number
-          jenis_kelamin?: string | null
-          nama?: string | null
-          password?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          divisi?: string | null
-          email?: string | null
-          id?: number
-          jenis_kelamin?: string | null
-          nama?: string | null
-          password?: string | null
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
-      qr_token: {
-        Row: {
-          aktif: boolean | null
-          created_at: string | null
-          expired_at: string | null
-          id: number
-          panitia_id: number | null
-          tanggal: string | null
-          token: string | null
-        }
-        Insert: {
-          aktif?: boolean | null
-          created_at?: string | null
-          expired_at?: string | null
-          id?: never
-          panitia_id?: number | null
-          tanggal?: string | null
-          token?: string | null
-        }
-        Update: {
-          aktif?: boolean | null
-          created_at?: string | null
-          expired_at?: string | null
-          id?: never
-          panitia_id?: number | null
-          tanggal?: string | null
-          token?: string | null
-        }
-        Relationships: []
-      }
-      rate_limit_buckets: {
-        Row: {
-          count: number
-          key: string
-          reset_at: string
-          updated_at: string
-        }
-        Insert: {
-          count?: number
-          key: string
-          reset_at: string
-          updated_at?: string
-        }
-        Update: {
-          count?: number
-          key?: string
-          reset_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      request_metrics: {
-        Row: {
-          bucket_date: string
-          bucket_hour: number
-          created_at: string
-          endpoint: string
-          error_count: number
-          id: number
-          method: string
-          success_count: number
-          total_requests: number
-          total_response_time: number
-          updated_at: string
-        }
-        Insert: {
-          bucket_date: string
-          bucket_hour: number
-          created_at?: string
-          endpoint: string
-          error_count?: number
-          id?: number
-          method: string
-          success_count?: number
-          total_requests?: number
-          total_response_time?: number
-          updated_at?: string
-        }
-        Update: {
-          bucket_date?: string
-          bucket_hour?: number
-          created_at?: string
-          endpoint?: string
-          error_count?: number
-          id?: number
-          method?: string
-          success_count?: number
-          total_requests?: number
-          total_response_time?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      system_settings: {
-        Row: {
-          config: Json
-          id: number
-          updated_at: string | null
-        }
-        Insert: {
-          config: Json
-          id: number
-          updated_at?: string | null
-        }
-        Update: {
-          config?: Json
-          id?: number
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
-      users: {
-        Row: {
-          created_at: string | null
-          email: string | null
-          id: number
-          jenis_kelamin: string | null
-          kelas: string | null
-          nama: string | null
-          nis: number | null
-          password: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          email?: string | null
-          id?: number
-          jenis_kelamin?: string | null
-          kelas?: string | null
-          nama?: string | null
-          nis?: number | null
-          password?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          email?: string | null
-          id?: number
-          jenis_kelamin?: string | null
-          kelas?: string | null
-          nama?: string | null
-          nis?: number | null
-          password?: string | null
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
+      admin: TableDef<AdminRow>
+      users: TableDef<UserRow>
+      panitia: TableDef<PanitiaRow>
+      absensi: TableDef<AbsensiRow>
+      qr_token: TableDef<QrTokenRow>
+      classes: TableDef<ClassesRow>
+      system_settings: TableDef<SystemSettingsRow>
+      audit_logs: TableDef<AuditLogRow>
+      request_metrics: TableDef<RequestMetricRow>
+      impersonation_sessions: TableDef<ImpersonationSessionRow>
+      cron_lock: TableDef<CronLockRow>
     }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      check_rate_limit: {
-        Args: { p_key: string; p_limit: number; p_window_seconds: number }
-        Returns: {
-          allowed: boolean
-          remaining: number
-          reset_at: string
-        }[]
-      }
-      cleanup_system_monitoring: {
-        Args: { retention_days: number }
-        Returns: Json
-      }
-      get_active_alerts_metrics: {
-        Args: {
-          p_end_date: string
-          p_end_hour: number
-          p_is_same_day: boolean
-          p_start_date: string
-          p_start_hour: number
-        }
-        Returns: {
-          avg_response_time: number
-          endpoint: string
-          error_count: number
-          error_rate: number
-          method: string
-          total_requests: number
-        }[]
-      }
-      get_error_metrics: {
-        Args: {
-          p_end_date: string
-          p_end_hour: number
-          p_is_same_day: boolean
-          p_limit: number
-          p_method: string
-          p_page: number
-          p_search: string
-          p_sort_dir: string
-          p_sort_key: string
-          p_start_date: string
-          p_start_hour: number
-        }
-        Returns: {
-          avg_response_time: number
-          endpoint: string
-          error_count: number
-          error_rate: number
-          method: string
-          success_count: number
-          total_count: number
-          total_requests: number
-        }[]
-      }
-      increment_request_metrics_row: {
-        Args: {
-          inc_error?: number
-          inc_rt?: number
-          inc_success?: number
-          inc_total?: number
-          row_id: number
-        }
-        Returns: undefined
-      }
-      upsert_request_metrics: {
-        Args: {
-          p_bucket_date: string
-          p_bucket_hour: number
-          p_endpoint: string
-          p_inc_error: number
-          p_inc_rt: number
-          p_inc_success: number
-          p_inc_total: number
-          p_method: string
-        }
-        Returns: undefined
-      }
-    }
-    Enums: {
-      "role admin": "superadmin" | "admin"
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
+    Enums: EnumDef
   }
 }
-
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
-
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
-
-export type Tables<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R
-    }
-    ? R
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
-      ? R
-      : never
-    : never
-
-export type TablesInsert<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
-      }
-      ? I
-      : never
-    : never
-
-export type TablesUpdate<
-  DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
-    }
-    ? U
-    : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
-      }
-      ? U
-      : never
-    : never
-
-export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
-
-export type CompositeTypes<
-  PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
-
-export const Constants = {
-  public: {
-    Enums: {
-      "role admin": ["superadmin", "admin"],
-    },
-  },
-} as const

@@ -45,10 +45,14 @@ export type SystemSettingsInsert = Omit<
 export type SystemSettingsUpdate =
   Database["public"]["Tables"]["system_settings"]["Update"]
 
-export type RateLimitBucketsRow =
-  Database["public"]["Tables"]["rate_limit_buckets"]["Row"]
-export type RateLimitBucketsInsert =
-  Database["public"]["Tables"]["rate_limit_buckets"]["Insert"]
+export type RateLimitBucketsRow = {
+  id: number
+  key: string
+  count: number
+  window_start: string
+  updated_at: string | null
+}
+export type RateLimitBucketsInsert = Omit<RateLimitBucketsRow, "id">
 
 export type AuditTargetType = "user" | "panitia" | "admin" | "system"
 export type UserRole = "superadmin" | "admin" | "panitia" | "user"
