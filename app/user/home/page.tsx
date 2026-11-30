@@ -23,7 +23,6 @@ import {
   getSyncedNow,
   getStoredSyncStats,
   formatSkew,
-  TIME_WARN_THRESHOLD_MS,
   type TimeSyncResult,
 } from "@/lib/secure-time"
 
@@ -131,6 +130,7 @@ export default function UserHomePage() {
   const { showModal: showSessionModal, handleLogout: handleSessionLogout } =
     useSiswaSessionGuard()
   const [config, setConfig] = useState(getActiveConfig())
+  const [isServerConfigLoaded, setIsServerConfigLoaded] = useState(false)
   const [data, setData] = useState<RiwayatItem[]>([])
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState<UserSession | null>(null)
@@ -183,6 +183,7 @@ export default function UserHomePage() {
         // Merge dengan DEFAULT_CONFIG supaya field baru selalu ada
         const merged = { ...DEFAULT_CONFIG, ...dbConfig }
         setConfig(merged)
+        setIsServerConfigLoaded(true)
 
         try {
           localStorage.setItem("test_config_superadmin", JSON.stringify(merged))
@@ -232,9 +233,9 @@ export default function UserHomePage() {
   const isRestrictionEnabled = config.ENABLE_TIME_RESTRICTION
 
   const shouldDisableButton =
+    !isServerConfigLoaded ||
     (sudahAbsen && config.ENABLE_ONE_TIME_SCAN) ||
-    (mounted && isRestrictionEnabled && !isTimeAllowed) ||
-    timeSync?.isSkewed === true
+    (mounted && isRestrictionEnabled && !isTimeAllowed)
 
   const summary = getSummary(data)
 
@@ -614,9 +615,7 @@ export default function UserHomePage() {
                     , lalu tutup dan buka kembali halaman ini.
                   </p>
                   <p className="text-[10px] leading-tight text-amber-700/80 dark:text-amber-300/80">
-                    Batas toleransi selisih:{" "}
-                    {Math.round(TIME_WARN_THRESHOLD_MS / 1000)} detik. Tombol
-                    absensi akan dinonaktifkan sementara.
+                    Absensi tetap akan divalidasi menggunakan waktu server.
                   </p>
                 </div>
               </div>
@@ -645,10 +644,6 @@ export default function UserHomePage() {
             />
             {!mounted ? (
               <span className="font-semibold">Scan QR untuk Absen</span>
-            ) : timeSync?.isSkewed ? (
-              <span className="text-xs font-semibold">
-                Sinkronisasi Waktu Dibutuhkan
-              </span>
             ) : isRestrictionEnabled && !isTimeAllowed ? (
               <span className="text-xs font-semibold">
                 {config.ALLOW_ANY_DAY && !config.ALLOW_ANY_TIME
@@ -664,14 +659,13 @@ export default function UserHomePage() {
             )}
           </Button>
 
-          {!mounted ? (
+          {!isServerConfigLoaded ? (
+            <p className="text-center text-xs text-muted-foreground">
+              Memuat pengaturan absensi…
+            </p>
+          ) : !mounted ? (
             <p className="text-center text-xs text-muted-foreground">
               Arahkan kamera ke QR Code yang tersedia di masjid
-            </p>
-          ) : timeSync?.isSkewed ? (
-            <p className="text-center text-xs font-semibold text-amber-600 dark:text-amber-400">
-              Atur jam HP ke Otomatis lalu tekan &quot;Sinkronkan Ulang
-              Waktu&quot;
             </p>
           ) : isRestrictionEnabled && !isTimeAllowed ? (
             <p className="text-center text-xs font-semibold text-destructive">

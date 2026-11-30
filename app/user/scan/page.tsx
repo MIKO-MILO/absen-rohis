@@ -24,7 +24,6 @@ import {
   syncWithServerTime,
   getStoredSyncStats,
   formatSkew,
-  TIME_WARN_THRESHOLD_MS,
   getSyncedNow,
   type TimeSyncResult,
 } from "@/lib/secure-time"
@@ -218,40 +217,54 @@ function ScanQRContent() {
       }
 
       try {
-        // iOS-friendly constraints dengan exact untuk mode environment agar lebih reliable
-        const isIOS =
-          /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-          !(window as unknown as { MSStream?: unknown }).MSStream
-
-        const constraints: MediaStreamConstraints = {
-          video:
-            isIOS && mode === "environment"
-              ? {
-                  facingMode: { exact: "environment" }, // iOS butuh exact
-                  width: { ideal: 1280 },
-                  height: { ideal: 720 },
-                }
-              : {
-                  facingMode: { ideal: mode },
-                  width: { ideal: 1280 },
-                  height: { ideal: 720 },
-                },
-          audio: false,
-        }
-
         let stream: MediaStream
+        let exactError: unknown
         try {
-          stream = await navigator.mediaDevices.getUserMedia(constraints)
-        } catch (constraintErr) {
-          // Fallback: jika exact facingMode gagal (misalnya perangkat satu kamera), coba tanpa exact
-          console.warn(
-            "Exact facingMode failed, falling back to ideal:",
-            constraintErr
-          )
           stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: mode } },
+            video: {
+              facingMode: { exact: mode },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
             audio: false,
           })
+        } catch (err) {
+          exactError = err
+          console.warn("Exact camera constraint failed; trying ideal facing mode", err)
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: mode },
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+              },
+              audio: false,
+            })
+          } catch (idealError) {
+            console.warn("Ideal facing mode failed; trying available camera devices", idealError)
+            const devices = await navigator.mediaDevices.enumerateDevices()
+            const cameras = devices.filter((device) => device.kind === "videoinput")
+            if (cameras.length === 0) throw idealError
+
+            const preferredCamera =
+              mode === "environment"
+                ? [...cameras].reverse()[0]
+                : cameras[0]
+            const camera = preferredCamera ?? cameras[0]
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({
+                video: { deviceId: { exact: camera.deviceId } },
+                audio: false,
+              })
+            } catch (deviceError) {
+              console.error("All camera constraint strategies failed", {
+                exactError,
+                idealError,
+                deviceError,
+              })
+              throw deviceError
+            }
+          }
         }
 
         if (signal.aborted) {
@@ -302,12 +315,8 @@ function ScanQRContent() {
           v.addEventListener("error", onErr, { once: true })
           signal.addEventListener("abort", onAbort, { once: true })
 
-          // Fallback jika event tidak pernah fire (sudah siap / timeout lebih panjang untuk iOS)
-          if (v.readyState >= 1) {
-            finish()
-          } else {
-            setTimeout(finish, 3000) // 3 detik untuk iOS
-          }
+          if (v.readyState >= 1 && v.videoWidth > 0) finish()
+          else setTimeout(finish, 5000)
         })
 
         if (signal.aborted) {
@@ -363,35 +372,56 @@ function ScanQRContent() {
 
         if (signal.aborted) return
 
+        if (videoEl.videoWidth <= 0) {
+          const dimensionError = new Error(
+            `Kamera belum menghasilkan frame (videoWidth=${videoEl.videoWidth}, readyState=${videoEl.readyState})`
+          )
+          console.error("QR decode skipped: video dimensions are not ready", dimensionError)
+          throw dimensionError
+        }
+
         if (!codeReaderRef.current) {
           codeReaderRef.current = new BrowserQRCodeReader()
         }
 
-        await codeReaderRef.current.decodeFromStream(
-          stream,
-          videoEl,
-          (result) => {
-            if (signal.aborted) return
-            if (result) {
-              const text = result.getText()
-              console.log("Scanned text:", text)
+        try {
+          await codeReaderRef.current.decodeFromStream(
+            stream,
+            videoEl,
+            (result, error) => {
+              if (signal.aborted) return
+              if (error) console.warn("QR decode attempt failed", error)
+              if (result) {
+                const text = result.getText()
+                console.log("Scanned text:", text)
 
-              if (text.includes("token=")) {
-                try {
-                  const url = new URL(text)
-                  const t = url.searchParams.get("token")
-                  if (t && t.startsWith("TOKEN-DZUHUR-")) {
-                    setToken(t)
-                    handleScanSuccess()
+                if (text.includes("token=")) {
+                  try {
+                    const url = new URL(text)
+                    const t = url.searchParams.get("token")
+                    if (t && t.startsWith("ROHIS-DZUHUR-")) {
+                      setToken(t)
+                      handleScanSuccess()
+                    }
+                  } catch (parseError) {
+                    console.warn("Decoded QR content could not be parsed", parseError)
                   }
-                } catch {}
-              } else if (text.startsWith("TOKEN-DZUHUR-")) {
-                setToken(text)
-                handleScanSuccess()
+                } else if (text.startsWith("ROHIS-DZUHUR-")) {
+                  setToken(text)
+                window.history.replaceState(
+                  null,
+                  "",
+                  `/user/scan?token=${encodeURIComponent(text)}`
+                )
+                  handleScanSuccess()
+                }
               }
             }
-          }
-        )
+          )
+        } catch (decodeError) {
+          console.error("QR decoder failed to start", decodeError)
+          throw decodeError
+        }
 
         if (!signal.aborted) setCameraReady(true)
       } catch (err: unknown) {
@@ -468,32 +498,17 @@ function ScanQRContent() {
   // ─── Konfirmasi pilihan ───────────────────────────────────────────────────────
   const handleKonfirmasi = async () => {
     if (!pilihan || !token) return
-    if (timeSync?.isSkewed) return
 
     try {
       const session = await getEffectiveUserAsync()
       if (!session)
         throw new Error("Sesi tidak ditemukan. Silakan login kembali.")
 
-      const syncStats =
-        timeSync ??
-        (() => {
-          const s = getStoredSyncStats()
-          return {
-            offsetMs: s.offsetMs,
-            absSkewMs: s.absSkewMs,
-            isSkewed: s.isSkewed,
-          }
-        })()
-
       const res = await fetch("/api/qr/scan", {
         method: "POST",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          "X-Client-Epoch": String(Date.now()),
-          "X-Client-Skew-Ms": String(syncStats.offsetMs),
-          "X-Client-AbsSkew-Ms": String(syncStats.absSkewMs),
         },
         body: JSON.stringify({
           token,
@@ -627,7 +642,7 @@ function ScanQRContent() {
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             {facingMode === "environment" && (
               <button
                 onClick={toggleTorch}
@@ -642,9 +657,11 @@ function ScanQRContent() {
             )}
             <button
               onClick={switchCamera}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white backdrop-blur-sm transition-transform active:scale-95"
+              aria-label="Ganti kamera"
+              className="flex h-10 items-center justify-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 text-white backdrop-blur-sm transition-transform active:scale-95"
             >
               <SwitchCamera className="h-4 w-4" />
+              <span className="text-xs font-semibold">Ganti kamera</span>
             </button>
           </div>
         </div>
@@ -796,9 +813,8 @@ function ScanQRContent() {
                     </p>
                     <p className="text-[11px] leading-tight text-amber-200/80">
                       Jam HP Anda {formatSkew(timeSync.offsetMs)} dibanding
-                      server. Atur ke Otomatis / Update dari Jaringan. Batas
-                      toleransi: {Math.round(TIME_WARN_THRESHOLD_MS / 1000)}{" "}
-                      detik.
+                      server. Atur ke Otomatis / Update dari Jaringan. Waktu
+                      absensi tetap divalidasi oleh server.
                     </p>
                   </div>
                 </div>
@@ -837,13 +853,7 @@ function ScanQRContent() {
                   <button
                     key={key}
                     onClick={() => setPilihan(key)}
-                    disabled={timeSync?.isSkewed === true}
-                    className={`flex w-full items-center gap-4 rounded-2xl border-2 p-4 text-left transition-all ${
-                      timeSync?.isSkewed
-                        ? "cursor-not-allowed border-white/5 bg-white/5 opacity-50"
-                        : "active:scale-[0.98] " +
-                          (isSelected ? c.active : c.inactive)
-                    }`}
+                    className={`flex w-full items-center gap-4 rounded-2xl border-2 p-4 text-left transition-all active:scale-[0.98] ${isSelected ? c.active : c.inactive}`}
                   >
                     <div
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
@@ -894,7 +904,7 @@ function ScanQRContent() {
               </button>
               <button
                 onClick={handleKonfirmasi}
-                disabled={!pilihan || timeSync?.isSkewed === true}
+                disabled={!pilihan}
                 className={`h-12 flex-2 grow-2 rounded-2xl text-sm font-bold text-white shadow-lg transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30 ${
                   pilihan ? PILIHAN_CONFIG[pilihan].btnClass : "bg-white/20"
                 }`}

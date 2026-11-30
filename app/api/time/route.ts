@@ -20,7 +20,7 @@ export async function GET() {
       wibLabel:
         ["Ahad", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"][wib.day] +
         ` ${String(wib.hour).padStart(2, "0")}:${String(wib.minute).padStart(2, "0")}:${String(wib.second).padStart(2, "0")} WIB`,
-      note: "Gunakan ini sebagai sumber waktu otoritatif. Selisih > 60 detik antara serverEpochMs vs device Date.now() = indikasi device dimanipulasi.",
+      note: "Gunakan ini sebagai sumber waktu otoritatif untuk menampilkan waktu dan memvalidasi absensi.",
     },
     {
       headers: {

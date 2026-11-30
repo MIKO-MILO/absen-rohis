@@ -102,6 +102,7 @@ export default function AbsenSholatPage() {
   const { showModal: showSessionModal, handleLogout: handleSessionLogout } =
     usePanitiaSessionGuard()
   const [config, setConfig] = useState<TestConfig>(getActiveConfig())
+  const [isServerConfigLoaded, setIsServerConfigLoaded] = useState(false)
   const [data, setData] = useState<RiwayatItem[]>([])
   const [loading, setLoading] = useState(true)
   const [panitia, setPanitia] = useState<PanitiaSession | null>(null)
@@ -141,6 +142,7 @@ export default function AbsenSholatPage() {
         // Merge dengan DEFAULT_CONFIG supaya field baru (ABSENSI_START_HOUR, dll) selalu ada
         const merged = { ...DEFAULT_CONFIG, ...dbConfig }
         setConfig(merged)
+        setIsServerConfigLoaded(true)
         try {
           localStorage.setItem("test_config_superadmin", JSON.stringify(merged))
         } catch {
@@ -323,7 +325,8 @@ export default function AbsenSholatPage() {
   const isRestrictionEnabled = config.ENABLE_TIME_RESTRICTION
 
   const shouldDisableButton =
-    isMounted && isRestrictionEnabled && !isTimeAllowed
+    !isServerConfigLoaded ||
+    (isMounted && isRestrictionEnabled && !isTimeAllowed)
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-background">
@@ -476,6 +479,12 @@ export default function AbsenSholatPage() {
               <span className="font-semibold">Generate QR Code</span>
             )}
           </Button>
+
+          {!isServerConfigLoaded && (
+            <p className="text-center text-xs text-muted-foreground">
+              Memuat pengaturan absensi…
+            </p>
+          )}
 
           {!isMounted ? (
             <p className="text-center text-xs text-muted-foreground">

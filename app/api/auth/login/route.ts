@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabaseServer"
-import { setSessionCookie } from "@/lib/auth-server"
+import { clearImpersonationCookie, setSessionCookie } from "@/lib/auth-server"
 import { createAuditLog } from "@/lib/audit-log"
 import type { SessionData } from "@/lib/auth-client"
 import { withRequestMetrics } from "@/lib/request-metrics"
@@ -8,13 +8,21 @@ import { getClientIp } from "@/lib/request-client"
 
 export const POST = withRequestMetrics(async function POST(req: Request) {
   try {
-    // ─── 0. Rate Limiting Check (Fail-closed) ──────────────────────────────
+    // ─── 0. Rate Limiting Check ────────────────────────────────────────────
+    // Key memakai IP + identifier (bukan IP saja) karena di sekolah banyak siswa
+    // berbagi satu IP (NAT/WiFi). Fail-open supaya gangguan database rate limit
+    // tidak mengunci seluruh login.
     const ip = getClientIp(req)
+    const body = await req.json()
+    const identifier =
+      typeof body.identifier === "string" ? body.identifier.trim() : ""
+    const password = body.password
+
     const limitResult = await checkRateLimit({
-      key: `rate:login:ip:${ip}`,
+      key: `rate:login:${ip}:${identifier.slice(0, 100).toLowerCase()}`,
       limit: 5,
       windowSeconds: 60,
-      failClosed: true,
+      failClosed: false,
     })
 
     const headers: Record<string, string> = {
@@ -32,9 +40,6 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       )
     }
 
-    const body = await req.json()
-    const { identifier, password } = body
-
     if (!identifier || !password) {
       return Response.json(
         { error: "Username/Email/NIS dan Password wajib diisi" },
@@ -43,8 +48,12 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
     }
 
     const supabase = await createClient()
+    // Escape karakter wildcard LIKE agar pencocokan email hanya cocok persis
+    const emailPattern = identifier.replace(/([\\%_])/g, "\\$1")
     let sessionData: SessionData | null = null
     let redirectUrl: string | null = null
+    // Penanda apakah identifier terdaftar di salah satu tabel akun (untuk pesan error)
+    let accountFound = false
 
     // 1. Cek di tabel Admin
     const { data: adminRaw } = await supabase
@@ -55,6 +64,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
     const adminData = adminRaw as { id: number; username: string | null; nama: string | null; role: string; password: string | null } | null
 
     console.log("[LOGIN API] Admin data:", adminData)
+    if (adminData) accountFound = true
 
     if (adminData && adminData.password === password) {
       const roleVal = (adminData.role ?? "admin") as "superadmin" | "admin"
@@ -66,15 +76,16 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       }
       redirectUrl = "/admin/dashboard"
     } else {
-      // 2. Cek di tabel Panitia
-      const { data: panitiaRaw } = await supabase
+      // 2. Cek di tabel Panitia (email, tidak case-sensitive)
+      const { data: panitiaData } = await supabase
         .from("panitia")
         .select("*")
-        .or(`email.eq.${identifier}`)
+        .ilike("email", emailPattern)
         .maybeSingle()
       const panitiaData = panitiaRaw as { id: number; nama: string | null; password: string | null; divisi: string | null } | null
 
       console.log("[LOGIN API] Panitia data:", panitiaData)
+      if (panitiaData) accountFound = true
 
       if (panitiaData && panitiaData.password === password) {
         sessionData = {
@@ -85,15 +96,30 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         }
         redirectUrl = "/rohis/home"
       } else {
-        // 3. Cek di tabel Users/Siswa
-        const { data: userRaw } = await supabase
+        // 3. Cek di tabel Users/Siswa: cocokkan lewat email ATAU NIS
+        const { data: userByEmail } = await supabase
           .from("users")
           .select("*")
-          .eq("email", identifier)
+          .ilike("email", emailPattern)
           .maybeSingle()
         const userData = userRaw as { id: number; nama: string | null; password: string | null; kelas: string | null } | null
 
+        // Email siswa berformat "<NIS>@absen.id", jadi login dengan NIS polos
+        // harus dicocokkan ke kolom `nis` yang bertipe angka.
+        const nisNumber = /^\d{1,15}$/.test(identifier) ? Number(identifier) : null
+
+        let userData = userByEmail
+        if (!userData && nisNumber !== null) {
+          const { data: userByNis } = await supabase
+            .from("users")
+            .select("*")
+            .eq("nis", nisNumber)
+            .maybeSingle()
+          userData = userByNis
+        }
+
         console.log("[LOGIN API] User data:", userData)
+        if (userData) accountFound = true
 
         if (userData && userData.password === password) {
           sessionData = {
@@ -111,12 +137,17 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
 
     if (!sessionData || !redirectUrl) {
       return Response.json(
-        { error: "Email atau Password Salah" },
-        { status: 401 }
+        {
+          error: accountFound
+            ? "Password salah. Password default kamu adalah NIS."
+            : "NIS/Email tidak terdaftar. Periksa kembali atau hubungi panitia.",
+        },
+        { status: 401, headers }
       )
     }
 
     // Simpan session ke HttpOnly Cookie
+    await clearImpersonationCookie()
     await setSessionCookie(sessionData)
 
     // Log login audit

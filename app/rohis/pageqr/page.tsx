@@ -76,17 +76,15 @@ function formatCountdown(sec: number) {
 
 // ─── Komponen QR Canvas (menggunakan qrcode library) ────────────────────────
 // Di production: ganti placeholder ini dengan QRCode.toCanvas(canvas, token)
-function QRCanvas({ token, size = 220 }: { token: string; size?: number }) {
+function QRCanvas({ token, size = 320 }: { token: string; size?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     if (!canvasRef.current || !token) return
 
-    const url = `${window.location.origin}/user/scan?token=${token}`
-
-    QRCode.toCanvas(canvasRef.current, url, {
+    QRCode.toCanvas(canvasRef.current, token, {
       width: size,
-      margin: 2,
+      margin: 4,
     })
   }, [token, size])
 
@@ -556,7 +554,7 @@ export default function GenerateQRPage() {
                   <RefreshCw className="h-10 w-10 animate-spin text-primary" />
                 </div>
               ) : (
-                <QRCanvas token={token} size={220} />
+                <QRCanvas token={token} size={320} />
               )}
 
               {/* Expired overlay */}

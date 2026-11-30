@@ -54,11 +54,9 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       description: `${session.nama} generated QR token (${token.slice(0, 20)}...)`,
     })
 
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL
-    const qrUrl = `${baseUrl}/user/scan?token=${token}`
-    const qrCodeDataUrl = await QRCode.toDataURL(qrUrl, {
+    const qrCodeDataUrl = await QRCode.toDataURL(token, {
       width: 512,
-      margin: 2,
+      margin: 4,
       color: {
         dark: "#111827",
         light: "#ffffff",
@@ -68,7 +66,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       token,
-      qrUrl,
+      qrUrl: `/user/scan?token=${encodeURIComponent(token)}`,
       qrCodeDataUrl,
       qrData: data,
     })

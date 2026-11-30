@@ -6,6 +6,11 @@ const WARN_THRESHOLD_MS = 60_000
 const RESYNC_MS = 5 * 60_000
 const STALE_MS = 30 * 60_000
 
+// Penanda sinkronisasi otomatis: dipaksa sekali setiap halaman dibuka (per load
+// bundle, bukan tiap navigasi SPA) supaya offset lama yang sudah tidak valid —
+// misalnya jam HP baru saja diperbaiki — tidak dipakai ulang.
+let autoSyncedThisLoad = false
+
 export interface ServerTimeResponse {
   serverEpochMs: number
   wibDay: number
@@ -110,7 +115,10 @@ export function getStoredSyncStats() {
 
 /**
  * Fetch waktu otoritatif dari `/api/time`, hitung offset device → server.
- * Return hasil sinkronisasi (termasuk flag isSkewed jika selisih > 60 detik).
+ *
+ * Pemanggilan pertama setiap halaman dibuka selalu mengambil waktu terbaru
+ * (auto-sync), lalu berikutnya memakai cache selama belum melewati RESYNC_MS.
+ * `force = true` untuk memaksa ambil ulang (tombol "Sinkronkan Ulang Waktu").
  */
 export async function syncWithServerTime(force = false): Promise<TimeSyncResult> {
   if (typeof window === "undefined") {
@@ -124,7 +132,10 @@ export async function syncWithServerTime(force = false): Promise<TimeSyncResult>
     }
   }
 
-  if (!force && !shouldResync() && isOffsetAvailable()) {
+  const isAutoSync = !autoSyncedThisLoad
+  autoSyncedThisLoad = true
+
+  if (!force && !isAutoSync && !shouldResync() && isOffsetAvailable()) {
     const s = getStoredSyncStats()
     return {
       offsetMs: s.offsetMs,

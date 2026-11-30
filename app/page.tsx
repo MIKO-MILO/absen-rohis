@@ -23,6 +23,7 @@ import {
   isImpersonating,
   validateAndSyncSession,
   clearAllLocalStorageSessions,
+  clearSessionCache,
 } from "@/lib/auth-client"
 import type { SessionData } from "@/lib/auth-client"
 import { ImpersonationBanner } from "@/components/ImpersonationBanner"
@@ -167,6 +168,15 @@ export default function LoginPage() {
         throw new Error(result.error || "Email atau password salah")
       }
 
+      if (!result.user || !result.role || !result.redirect) {
+        throw new Error("Respons login tidak valid. Silakan coba lagi.")
+      }
+
+      // Cookie server menentukan akun aktif; hapus state legacy sebelum
+      // menyimpan identitas baru agar akun sebelumnya tidak ikut terbaca.
+      clearSessionCache()
+      clearAllLocalStorageSessions()
+
       console.log("[LOGIN PAGE] Full API response:", result)
       console.log("[LOGIN PAGE] User object from response:", result.user)
 
@@ -186,15 +196,21 @@ export default function LoginPage() {
         divisi: result.user.divisi,
       }
 
-      console.log(
-        "[LOGIN PAGE] Session to save to localStorage:",
-        sessionToSave
-      )
-
       // Simpan session spesifik role
       localStorage.setItem(sessionKey, JSON.stringify(sessionToSave))
 
       setSession(sessionToSave)
+
+      const verifiedSession = await fetch("/api/auth/session", {
+        cache: "no-store",
+      }).then((response) => response.json())
+      if (verifiedSession?.user?.id !== result.user.id) {
+        clearAllLocalStorageSessions()
+        clearSessionCache()
+        throw new Error(
+          "Sesi akun tidak cocok setelah login. Muat ulang halaman lalu coba lagi."
+        )
+      }
 
       // Redirect to the appropriate page
       if (result.redirect) {
@@ -216,6 +232,7 @@ export default function LoginPage() {
     localStorage.removeItem("admin_session")
     localStorage.removeItem("panitia_session")
     localStorage.removeItem("siswa_session")
+    clearSessionCache()
 
     // Clear the server-side cookie by calling the API
     await fetch("/api/auth/logout", { method: "POST" })

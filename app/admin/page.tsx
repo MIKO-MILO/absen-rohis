@@ -160,6 +160,13 @@ export default function AdminLoginPage() {
         throw new Error(result.error || "Login gagal")
       }
 
+      if (!result.user || !result.role || !result.redirect) {
+        throw new Error("Respons login tidak valid. Silakan coba lagi.")
+      }
+
+      clearSessionCache()
+      clearAllLocalStorageSessions()
+
       // Save session to localStorage
       const sessionKey =
         result.role === "admin" || result.role === "superadmin"
@@ -179,6 +186,17 @@ export default function AdminLoginPage() {
 
       localStorage.setItem(sessionKey, JSON.stringify(sessionToSave))
       clearSessionCache()
+
+      const verifiedSession = await fetch("/api/auth/session", {
+        cache: "no-store",
+      }).then((response) => response.json())
+      if (verifiedSession?.user?.id !== result.user.id) {
+        clearAllLocalStorageSessions()
+        clearSessionCache()
+        throw new Error(
+          "Sesi akun tidak cocok setelah login. Muat ulang halaman lalu coba lagi."
+        )
+      }
 
       await validateAndSyncSession()
       router.refresh()

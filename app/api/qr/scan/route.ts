@@ -12,7 +12,6 @@ import { checkRateLimit } from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
 
 export const dynamic = "force-dynamic"
-const MAX_ALLOWED_CLIENT_SKEW_MS = 5 * 60_000
 
 function toWIBLocalDateString(d: Date): string {
   const wibMs = d.getTime() + 7 * 60 * 60 * 1000
@@ -31,13 +30,6 @@ function toWIBTimeString(d: Date): string {
     String(wib.getUTCMinutes()).padStart(2, "0"),
     String(wib.getUTCSeconds()).padStart(2, "0"),
   ].join(":")
-}
-
-function readIntHeader(headers: Headers, key: string): number | null {
-  const raw = headers.get(key)
-  if (raw == null) return null
-  const n = Number(raw)
-  return Number.isFinite(n) ? Math.trunc(n) : null
 }
 
 function isValidDate(value: unknown): value is string {
@@ -95,29 +87,6 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
 
     if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
       return Response.json({ error: "User ID tidak valid" }, { status: 400 })
-    }
-
-    if (!isAdminUpdate) {
-      const clientEpoch = readIntHeader(req.headers, "X-Client-Epoch")
-      const reportedSkew = readIntHeader(req.headers, "X-Client-AbsSkew-Ms")
-      if (clientEpoch != null) {
-        const serverSkew = Math.abs(serverReceivedAt.getTime() - clientEpoch)
-        const effectiveSkew =
-          reportedSkew != null && reportedSkew > serverSkew
-            ? reportedSkew
-            : serverSkew
-        if (effectiveSkew > MAX_ALLOWED_CLIENT_SKEW_MS) {
-          const mins = Math.round(effectiveSkew / 60_000)
-          return Response.json(
-            {
-              error: `Jam perangkat tidak sinkron (selisih ~${mins} menit). Atur tanggal & jam perangkat Anda ke mode Otomatis / Update dari Jaringan, lalu coba lagi.`,
-              skewMs: effectiveSkew,
-              maxAllowedMs: MAX_ALLOWED_CLIENT_SKEW_MS,
-            },
-            { status: 403 }
-          )
-        }
-      }
     }
 
     let isAdminTestingScan = false

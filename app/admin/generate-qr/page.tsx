@@ -36,14 +36,14 @@ function pad(n: number) {
 }
 
 // ─── QR Canvas ───────────────────────────────────────────────────────────────
-function QRCanvas({ value, size = 220 }: { value: string; size?: number }) {
+function QRCanvas({ value, size = 320 }: { value: string; size?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     if (canvasRef.current && value) {
       QRCode.toCanvas(canvasRef.current, value, {
         width: size,
-        margin: 2,
+        margin: 4,
         color: { dark: "#000000", light: "#ffffff" },
       })
     }
@@ -428,7 +428,7 @@ export default function GenerateQRPage() {
                         : "border-primary/20 shadow-xl shadow-primary/10"
                     }`}
                   >
-                    <QRCanvas value={session.token} size={200} />
+                    <QRCanvas value={session.token} size={320} />
                     {isExpired && (
                       <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-background/80 backdrop-blur-sm">
                         <div className="text-center">

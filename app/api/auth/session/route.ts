@@ -14,3 +14,4 @@ export const GET = withRequestMetrics(async function GET() {
     return NextResponse.json({ user: null })
   }
 })
+  
