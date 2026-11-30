@@ -27,6 +27,10 @@ function createPool(): mysql.Pool {
     )
   }
 
+  const envLimit = parseInt(process.env.MYSQL_CONNECTION_LIMIT ?? "50", 10)
+  const connectionLimit =
+    Number.isFinite(envLimit) && envLimit > 0 ? Math.min(envLimit, 200) : 50
+
   const newPool = mysql.createPool({
     host,
     port,
@@ -34,8 +38,12 @@ function createPool(): mysql.Pool {
     password,
     database,
     waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0,
+    connectionLimit,
+    maxIdle: Math.min(connectionLimit, 20),
+    idleTimeout: 60000,
+    queueLimit: 500,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000,
     timezone: "+07:00", // WIB
     dateStrings: true, // kembalikan DATE/DATETIME sebagai string, bukan Date object
     supportBigNumbers: true,

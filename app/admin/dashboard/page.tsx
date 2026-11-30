@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
-import { ArrowRight } from "lucide-react"
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react"
 import { useEffect, useState, useMemo } from "react"
 import { getEffectiveUserAsync } from "@/lib/auth-client"
 
@@ -62,9 +62,9 @@ function BarChart({
   }[]
 }) {
   const CHART_W = 400
-  const CHART_H = 120
+  const CHART_H = 180
   const PAD_X = 30
-  const PAD_Y = 25
+  const PAD_Y = 35
   const BAR_GAP = 12
 
   const allVals = data.flatMap((d) => [d.hadir, d.berhalangan, d.tidak])
@@ -237,6 +237,10 @@ export default function DashboardPage() {
   const [checkingSession, setCheckingSession] = useState(true)
   const [showFridaysOnly, setShowFridaysOnly] = useState(true)
   const [userName, setUserName] = useState("")
+  // Halaman aktif carousel "Per Kelas"
+  const [classPage, setClassPage] = useState(0)
+  // Jumlah kelas yang tampil per halaman di panel "Per Kelas"
+  const ITEMS_PER_PAGE = 7
 
   // Check session on mount
   useEffect(() => {
@@ -303,6 +307,11 @@ export default function DashboardPage() {
       })
       .sort((a, b) => b.pct - a.pct)
   }, [classesList, allUsers, data, todayStr])
+
+  const totalClassPages = Math.max(
+    1,
+    Math.ceil(classStats.length / ITEMS_PER_PAGE)
+  )
 
   // ─── Chart Data (Fridays or This Week) ───
   const chartData = useMemo(() => {
@@ -509,7 +518,7 @@ export default function DashboardPage() {
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {/* ── Bar chart mingguan ── */}
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm lg:col-span-2">
+          <div className="min-h-115 rounded-2xl border border-border bg-card p-6 shadow-sm lg:col-span-2">
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-sm font-bold text-foreground">
@@ -567,52 +576,89 @@ export default function DashboardPage() {
 
           {/* ── Per kelas ── */}
           <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">Per Kelas</h3>
-              <p className="text-[11px] tracking-wider text-muted-foreground uppercase">
-                Tingkat Kehadiran
-              </p>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-foreground">Per Kelas</h3>
+                <p className="text-[11px] tracking-wider text-muted-foreground uppercase">
+                  Tingkat Kehadiran
+                </p>
+              </div>
+              {classStats.length > 0 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() =>
+                      setClassPage((p) => Math.max(0, p - 1))
+                    }
+                    disabled={classPage === 0}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Halaman sebelumnya"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="min-w-20 text-center text-[11px] font-semibold text-muted-foreground">
+                    {classPage + 1} / {totalClassPages}
+                  </span>
+                  <button
+                    onClick={() =>
+                      setClassPage((p) =>
+                        Math.min(totalClassPages - 1, p + 1)
+                      )
+                    }
+                    disabled={classPage >= totalClassPages - 1}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Halaman berikutnya"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
+
             <div className="flex flex-col gap-4">
               {classStats.length === 0 ? (
-                <div className="flex h-32 flex-col items-center justify-center gap-2">
+                <div className="flex h-32 w-full flex-col items-center justify-center gap-2">
                   <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                   <p className="text-[11px] text-muted-foreground">
                     Memuat data kelas...
                   </p>
                 </div>
               ) : (
-                classStats.map((k) => (
-                  <div key={k.kelas} className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-foreground/90">
-                        {k.kelas}
-                      </span>
-                      <span
-                        className={`text-xs font-black ${k.pct >= 85 ? "text-primary" : k.pct >= 70 ? "text-amber-500" : "text-destructive"}`}
-                      >
-                        {k.pct}%
-                      </span>
+                classStats
+                  .slice(
+                    classPage * ITEMS_PER_PAGE,
+                    classPage * ITEMS_PER_PAGE + ITEMS_PER_PAGE
+                  )
+                  .map((k) => (
+                    <div key={k.kelas} className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-foreground/90">
+                          {k.kelas}
+                        </span>
+                        <span
+                          className={`text-xs font-black ${k.pct >= 85 ? "text-primary" : k.pct >= 70 ? "text-amber-500" : "text-destructive"}`}
+                        >
+                          {k.pct}%
+                        </span>
+                      </div>
+                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${k.pct}%`,
+                            background:
+                              k.pct >= 85
+                                ? "linear-gradient(90deg,var(--color-primary),var(--color-primary))"
+                                : k.pct >= 70
+                                  ? "linear-gradient(90deg,#fbbf24,#f59e0b)"
+                                  : "linear-gradient(90deg,#f87171,#ef4444)",
+                          }}
+                        />
+                      </div>
+                      <p className="text-[10px] text-muted-foreground">
+                        {k.hadir}/{k.total} hadir · {k.tidakHadir} tidak hadir
+                      </p>
                     </div>
-                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{
-                          width: `${k.pct}%`,
-                          background:
-                            k.pct >= 85
-                              ? "linear-gradient(90deg,var(--color-primary),var(--color-primary))"
-                              : k.pct >= 70
-                                ? "linear-gradient(90deg,#fbbf24,#f59e0b)"
-                                : "linear-gradient(90deg,#f87171,#ef4444)",
-                        }}
-                      />
-                    </div>
-                    <p className="text-[10px] text-muted-foreground">
-                      {k.hadir}/{k.total} hadir · {k.tidakHadir} tidak hadir
-                    </p>
-                  </div>
-                ))
+                  ))
               )}
             </div>
           </div>
@@ -637,7 +683,7 @@ export default function DashboardPage() {
             </button>
           </div>
           <div className="divide-y divide-border/50">
-            {data.map((r) => (
+            {data.slice(0, 10).map((r) => (
               <div
                 key={r.id}
                 className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-muted/60"

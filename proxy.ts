@@ -7,13 +7,11 @@ import {
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl
-  console.log("[PROXY] Processing request for path:", pathname)
 
   const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value
   const session = sessionCookie
     ? parseSignedSessionCookie(sessionCookie)
     : null
-  console.log("[PROXY] Session from cookie:", session)
 
   const isAdminRoute = pathname.startsWith("/admin")
 
@@ -46,9 +44,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(new URL("/user/home", request.url))
   }
 
-  console.log(
-    "[PROXY] Allowing request to proceed (client-side will handle session checks)"
-  )
   return NextResponse.next()
 }
 

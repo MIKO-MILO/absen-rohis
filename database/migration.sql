@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `avatar`        VARCHAR(500),
   `created_at`    DATETIME DEFAULT CURRENT_TIMESTAMP,
   `updated_at`    DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_nis (`nis`),
   INDEX idx_kelas (`kelas`),
   INDEX idx_email (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -64,7 +65,9 @@ CREATE TABLE IF NOT EXISTS `absensi` (
   UNIQUE KEY uq_user_tanggal (`user_id`, `tanggal`),
   INDEX idx_user_id (`user_id`),
   INDEX idx_tanggal (`tanggal`),
-  INDEX idx_panitia_id (`panitia_id`)
+  INDEX idx_tanggal_status (`tanggal`, `status`),
+  INDEX idx_panitia_id (`panitia_id`),
+  INDEX idx_panitia_created (`panitia_id`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ── qr_token ───────────────────────────────────────────────

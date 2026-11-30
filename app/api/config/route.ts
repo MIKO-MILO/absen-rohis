@@ -11,9 +11,14 @@ import type {
   SystemSettingsUpdate,
 } from "@/lib/app-types"
 import { withRequestMetrics } from "@/lib/request-metrics"
-import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
+import {
+  checkRateLimitPreset,
+  checkMemoryRateLimitPreset,
+  rateLimitErrorResponse,
+} from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
 import { DEFAULT_CONFIG, type TestConfig } from "@/lib/client-config"
+import { getGlobalConfig, invalidateGlobalConfigCache } from "@/lib/server-config"
 
 export const dynamic = "force-dynamic"
 
@@ -21,30 +26,15 @@ type SystemSettingsRow = Database["public"]["Tables"]["system_settings"]["Row"]
 
 export const GET = withRequestMetrics(async function GET(req: NextRequest) {
   try {
-    const rl = await checkRateLimitPreset({ req, scope: "auth" })
+    const session = await requireAuthenticatedSession()
+    const rl = checkMemoryRateLimitPreset({
+      req,
+      scope: "auth",
+      suffix: String(session.id),
+    })
     if (!rl.allowed) return rateLimitErrorResponse(rl.resetAt)
 
-    await requireAuthenticatedSession()
-    const supabase = await createServiceClient()
-
-    const { data, error } = await supabase
-      .from("system_settings")
-      .select("*")
-      .single()
-
-    if (error && error.code !== "PGRST116") {
-      throw error
-    }
-
-    if (!data) {
-      return NextResponse.json({ ...DEFAULT_CONFIG })
-    }
-
-    const merged: TestConfig = {
-      ...DEFAULT_CONFIG,
-      ...(data.config as Partial<TestConfig>),
-    }
-
+    const merged = await getGlobalConfig()
     return NextResponse.json(merged)
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
@@ -181,6 +171,8 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       }
       upserted = data as unknown as SystemSettingsRow | null
     }
+
+    invalidateGlobalConfigCache()
 
     await createAuditLog({
       actor,

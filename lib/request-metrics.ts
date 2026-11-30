@@ -98,9 +98,9 @@ async function recordMetricsSafe(input: {
 }): Promise<void> {
   const { method, route, status, elapsed } = input
 
-  const now = new Date()
-  const dateStr = now.toISOString().slice(0, 10)
-  const hour = now.getHours()
+  const wibNow = new Date(Date.now() + 7 * 60 * 60 * 1000)
+  const dateStr = wibNow.toISOString().slice(0, 10)
+  const hour = wibNow.getUTCHours()
 
   const incTotal = 1
   const incSuccess = status < 400 ? 1 : 0

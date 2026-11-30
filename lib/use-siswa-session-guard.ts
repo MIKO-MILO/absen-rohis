@@ -4,13 +4,16 @@ import { useEffect, useRef, useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
 import { clearAllLocalStorageSessions } from "@/lib/auth-client"
 
-const POLL_INTERVAL_MS = 10_000
+const POLL_INTERVAL_MS = 60_000
+const POLL_JITTER_MS = 15_000
+const VISIBILITY_THROTTLE_MS = 15_000
 
 export function useSiswaSessionGuard() {
   const router = useRouter()
 
   const logoutInProgress = useRef(false)
   const modalShown = useRef(false)
+  const lastCheckedAt = useRef(0)
 
   const [showModal, setShowModal] = useState(false)
 
@@ -37,6 +40,11 @@ export function useSiswaSessionGuard() {
     if (modalShown.current || logoutInProgress.current) {
       return
     }
+    const now = Date.now()
+    if (now - lastCheckedAt.current < VISIBILITY_THROTTLE_MS) {
+      return
+    }
+    lastCheckedAt.current = now
 
     try {
       const res = await fetch("/api/auth/verify-siswa-session", {
@@ -63,9 +71,10 @@ export function useSiswaSessionGuard() {
   }, [])
 
   useEffect(() => {
+    const jitter = Math.floor(Math.random() * POLL_JITTER_MS)
     const interval = setInterval(() => {
       checkSession()
-    }, POLL_INTERVAL_MS)
+    }, POLL_INTERVAL_MS + jitter)
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {

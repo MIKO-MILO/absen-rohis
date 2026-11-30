@@ -21,6 +21,7 @@ import {
   Download,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   X,
 } from "lucide-react"
 import { FilterModal } from "@/components/FilterModal"
@@ -169,25 +170,6 @@ export default function MonitoringPage() {
       }
     }
   }, [router])
-
-  // ── Dynamic Row Calculation ────────────────────────────────────────────────
-  useEffect(() => {
-    const calculateRows = () => {
-      // Estimasi non-tabel: ~530px
-      const availableHeight = window.innerHeight - 530
-      const rowHeight = 62
-      const estimatedRows = Math.max(5, Math.floor(availableHeight / rowHeight))
-      setPerPage(estimatedRows)
-    }
-
-    const frameId = window.requestAnimationFrame(calculateRows)
-    window.addEventListener("resize", calculateRows)
-
-    return () => {
-      window.cancelAnimationFrame(frameId)
-      window.removeEventListener("resize", calculateRows)
-    }
-  }, [])
 
   useEffect(() => {
     isMounted.current = true
@@ -579,28 +561,26 @@ export default function MonitoringPage() {
               </div>
             </div>
 
-            <div className="no-scrollbar flex items-center border-b border-border/50 px-5">
-              <div className="flex items-center">
-                {classes.map((kelas) => (
-                  <button
-                    key={kelas}
-                    onClick={() => {
-                      setFilterKelas(kelas)
-                      setPage(1)
-                    }}
-                    className={`relative px-4 py-3 text-xs font-bold transition-colors ${
-                      filterKelas === kelas
-                        ? "text-primary"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {kelas}
-                    {filterKelas === kelas && (
-                      <div className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary" />
-                    )}
-                  </button>
-                ))}
-              </div>
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-border/50 px-5">
+              {classes.map((kelas) => (
+                <button
+                  key={kelas}
+                  onClick={() => {
+                    setFilterKelas(kelas)
+                    setPage(1)
+                  }}
+                  className={`relative shrink-0 whitespace-nowrap px-4 py-3 text-xs font-bold transition-colors ${
+                    filterKelas === kelas
+                      ? "text-primary"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {kelas}
+                  {filterKelas === kelas && (
+                    <div className="absolute right-0 bottom-0 left-0 h-0.5 bg-primary" />
+                  )}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -870,11 +850,26 @@ export default function MonitoringPage() {
           </div>
 
           {/* ─ Pagination ─ */}
-          <div className="flex items-center justify-between border-t border-border/50 bg-muted/20 px-5 py-4">
+          <div className="flex items-center justify-between gap-3 border-t border-border/50 bg-muted/20 px-5 py-4">
             <p className="text-[10px] font-bold text-muted-foreground uppercase">
               Halaman {page} dari {totalPages}
             </p>
             <div className="flex items-center gap-2">
+              <div className="relative">
+                <select
+                  value={perPage}
+                  onChange={(e) => {
+                    setPerPage(Number(e.target.value))
+                    setPage(1)
+                  }}
+                  className="h-8 w-14 appearance-none rounded-lg border border-border bg-card pr-8 pl-2 text-[10px] font-bold"
+                >
+                  <option value={10}>10</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              </div>
               <button
                 disabled={page === 1}
                 onClick={() => setPage((p) => p - 1)}

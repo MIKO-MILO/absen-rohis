@@ -1,5 +1,5 @@
 import { getSession } from "@/lib/auth-server"
-import { createClient } from "@/lib/supabaseServer"
+import { queryOne } from "@/lib/db"
 import { NextResponse } from "next/server"
 
 /**
@@ -19,14 +19,15 @@ export async function GET() {
       return NextResponse.json({ valid: false, reason: "not_siswa" })
     }
 
-    const supabase = await createClient()
-    const { data, error } = await supabase
-      .from("users")
-      .select("id, nama, kelas, email")
-      .eq("id", session.id)
-      .maybeSingle()
+    const data = await queryOne<{
+      id: number
+      nama: string | null
+      kelas: string | null
+    }>("SELECT `id`, `nama`, `kelas` FROM `users` WHERE `id` = ? LIMIT 1", [
+      session.id,
+    ])
 
-    if (error || !data) {
+    if (!data) {
       // Baris tidak ditemukan → siswa dihapus
       return NextResponse.json({ valid: false, reason: "not_found" })
     }

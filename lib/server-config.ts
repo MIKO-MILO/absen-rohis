@@ -7,14 +7,22 @@ import { queryOne } from "./db"
 import { DEFAULT_CONFIG, type TestConfig } from "./client-config"
 import type { Json } from "./supabase-types"
 
+const CONFIG_CACHE_TTL_MS = 15_000
+
+let cachedConfig: TestConfig | null = null
+let cachedAtMs = 0
+let inflightFetch: Promise<TestConfig> | null = null
+
 function isJsonObject(v: Json): v is { [key: string]: Json | undefined } {
   return typeof v === "object" && v !== null && !Array.isArray(v)
 }
 
-/**
- * Mendapatkan konfigurasi dari Database (Server-side safe)
- */
-export async function getGlobalConfig(): Promise<TestConfig> {
+export function invalidateGlobalConfigCache(): void {
+  cachedConfig = null
+  cachedAtMs = 0
+}
+
+async function fetchGlobalConfigFromDb(): Promise<TestConfig> {
   try {
     const row = await queryOne<{
       config: string | Record<string, unknown> | null
@@ -39,6 +47,31 @@ export async function getGlobalConfig(): Promise<TestConfig> {
     const configObj = parsed as unknown as Partial<TestConfig>
     return { ...DEFAULT_CONFIG, ...configObj }
   } catch {
-    return DEFAULT_CONFIG
+    return cachedConfig ?? DEFAULT_CONFIG
   }
+}
+
+/**
+ * Mendapatkan konfigurasi dari Database (Server-side safe) dengan cache TTL 15 detik
+ * serta single-flight deduplication agar tidak terjadi cache stampede saat 2.500 user aktif.
+ */
+export async function getGlobalConfig(): Promise<TestConfig> {
+  const now = Date.now()
+  if (cachedConfig && now - cachedAtMs < CONFIG_CACHE_TTL_MS) {
+    return cachedConfig
+  }
+
+  if (!inflightFetch) {
+    inflightFetch = fetchGlobalConfigFromDb()
+      .then((cfg) => {
+        cachedConfig = cfg
+        cachedAtMs = Date.now()
+        return cfg
+      })
+      .finally(() => {
+        inflightFetch = null
+      })
+  }
+
+  return inflightFetch
 }

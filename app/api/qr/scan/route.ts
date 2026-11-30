@@ -1,4 +1,5 @@
-import { createClient } from "@/lib/supabaseServer"
+import type { ResultSetHeader } from "mysql2"
+import { query, queryOne } from "@/lib/db"
 import { getGlobalConfig } from "@/lib/server-config"
 import { getTimeRestrictionError } from "@/lib/client-config"
 import {
@@ -7,8 +8,10 @@ import {
 } from "@/lib/auth-server"
 import type { SessionData } from "@/lib/auth-client"
 import { withRequestMetrics } from "@/lib/request-metrics"
-import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
-import { checkRateLimit } from "@/lib/rate-limit"
+import {
+  checkMemoryRateLimitPreset,
+  rateLimitErrorResponse,
+} from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
 
 export const dynamic = "force-dynamic"
@@ -46,39 +49,18 @@ function isValidDate(value: unknown): value is string {
 interface QRToken {
   id: string | number
   token?: string
-  aktif: boolean
+  aktif: boolean | number
   panitia_id: string | number | null
-  expired_at?: string
-  is_simulation?: boolean
-}
-
-interface AbsensiInsertResponse {
-  id: number
-  users: {
-    nama: string
-  } | null
-}
-
-interface AbsensiPayload {
-  user_id?: string | number
-  tanggal?: string
-  waktu: string
-  status: string
-  panitia_id?: string | number | null
-  admin_id?: string | number | null
+  expired_at?: string | null
+  is_simulation?: boolean | number
 }
 
 export const POST = withRequestMetrics(async function POST(req: Request) {
-  const rl = await checkRateLimitPreset({ req, scope: "qr-scan" })
-  if (!rl.allowed) return rateLimitErrorResponse(rl.resetAt)
-
   const serverReceivedAt = new Date()
 
   try {
     const body = await req.json()
     const { token, status, user_id, qr_token, tanggal } = body
-
-    const config = await getGlobalConfig()
 
     const isAdminUpdate = qr_token === "MANUAL_UPDATE"
     const targetUserId = Number(user_id)
@@ -94,6 +76,13 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
     if (isAdminUpdate) {
       const adminSession = await requireAdminSession()
       actorForAudit = adminSession
+      const rl = checkMemoryRateLimitPreset({
+        req,
+        scope: "qr-scan",
+        suffix: String(adminSession.id),
+      })
+      if (!rl.allowed) return rateLimitErrorResponse(rl.resetAt)
+
       if (!isValidDate(tanggal)) {
         return Response.json(
           { error: "Tanggal absensi tidak valid" },
@@ -125,18 +114,16 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         }
       }
 
-      // ─── Rate Limiting (30 req/min per user, fail-open) ───────────────────
-      const limitResult = await checkRateLimit({
-        key: `rate:qr:user:${session.id}`,
-        limit: 30,
-        windowSeconds: 60,
-        failClosed: false,
+      // Rate limit per user_id in-memory (0 DB queries, aman untuk NAT WiFi sekolah)
+      const rl = checkMemoryRateLimitPreset({
+        req,
+        scope: "qr-scan",
+        suffix: String(session.id),
       })
-
-      if (!limitResult.allowed) {
+      if (!rl.allowed) {
         const retryAfter = Math.max(
           0,
-          Math.ceil((limitResult.resetAt.getTime() - Date.now()) / 1000)
+          Math.ceil((rl.resetAt.getTime() - Date.now()) / 1000)
         )
         return Response.json(
           { error: "Too many requests. Please try again later.", retryAfter },
@@ -146,7 +133,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
               "Retry-After": String(retryAfter),
               "X-RateLimit-Limit": "30",
               "X-RateLimit-Remaining": "0",
-              "X-RateLimit-Reset": limitResult.resetAt.toISOString(),
+              "X-RateLimit-Reset": rl.resetAt.toISOString(),
             },
           }
         )
@@ -159,6 +146,8 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         )
       }
     }
+
+    const config = await getGlobalConfig()
 
     let qr: QRToken
 
@@ -177,29 +166,23 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         )
       }
 
-      const db = await createClient()
-      const { data: dummyPanitia } = await db
-        .from("panitia")
-        .select("id")
-        .limit(1)
-        .maybeSingle()
+      const dummyPanitia = await queryOne<{ id: number }>(
+        "SELECT `id` FROM `panitia` LIMIT 1"
+      )
 
       qr = {
         id: "simulasi",
         aktif: true,
-        panitia_id:
-          (dummyPanitia as unknown as { id: number } | null)?.id ?? null,
+        panitia_id: dummyPanitia?.id ?? null,
         is_simulation: true,
       }
     } else {
-      const db = await createClient()
-      const { data, error: qrError } = await db
-        .from("qr_token")
-        .select("*")
-        .eq("token", token)
-        .maybeSingle()
+      const qrRow = await queryOne<QRToken>(
+        "SELECT `id`, `aktif`, `panitia_id`, `expired_at`, `is_simulation` FROM `qr_token` WHERE `token` = ? LIMIT 1",
+        [token]
+      )
 
-      if (qrError || !data) {
+      if (!qrRow) {
         return Response.json(
           {
             error: "QR Code tidak valid atau sudah dihapus",
@@ -208,7 +191,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
           { status: 400 }
         )
       }
-      qr = data as unknown as QRToken
+      qr = qrRow
     }
 
     if (!qr.aktif) {
@@ -230,17 +213,15 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
 
     // ── Test scan bypass untuk Admin/Panitia yang tidak ada di tabel users ──
     if (isAdminTestingScan && !isAdminUpdate) {
-      const db = await createClient()
-      const { data: userExists } = await db
-        .from("users")
-        .select("id, nama")
-        .eq("id", targetUserId)
-        .maybeSingle()
+      const userExists = await queryOne<{ id: number; nama: string }>(
+        "SELECT `id`, `nama` FROM `users` WHERE `id` = ? LIMIT 1",
+        [targetUserId]
+      )
 
       if (!userExists) {
         const ses = actorForAudit
         if (ses) {
-          await createAuditLog({
+          void createAuditLog({
             actor: ses,
             action: "scan_qr",
             targetType: null,
@@ -267,7 +248,6 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
 
     const targetDate =
       isAdminUpdate && tanggal ? tanggal : toWIBLocalDateString(now)
-
     const waktu = toWIBTimeString(now)
 
     const mappedStatus =
@@ -277,92 +257,62 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
           ? "tidak_hadir"
           : "hadir"
 
-    const { data: existingAbsensi } = await (await createClient())
-      .from("absensi")
-      .select("id")
-      .eq("user_id", targetUserId)
-      .eq("tanggal", targetDate)
-      .maybeSingle()
+    const panitiaIdVal =
+      isAdminUpdate || qr.panitia_id === null || qr.panitia_id === undefined
+        ? null
+        : Number(qr.panitia_id)
+    const adminIdVal = isAdminUpdate ? adminSessionId : null
 
-    let resultData, resultError
+    // Atomic UPSERT: aman terhadap double-tap / concurrent retry tanpa SELECT cek awal.
+    // LAST_INSERT_ID(id) membuat result.insertId selalu mengembalikan ID baris absensi.
+    const upsertResult = await query<ResultSetHeader>(
+      `INSERT INTO \`absensi\` (\`user_id\`, \`tanggal\`, \`waktu\`, \`status\`, \`panitia_id\`, \`admin_id\`)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         \`id\`         = LAST_INSERT_ID(\`id\`),
+         \`waktu\`      = VALUES(\`waktu\`),
+         \`status\`     = VALUES(\`status\`),
+         \`panitia_id\` = IF(VALUES(\`admin_id\`) IS NOT NULL, \`panitia_id\`, VALUES(\`panitia_id\`)),
+         \`admin_id\`   = COALESCE(VALUES(\`admin_id\`), \`admin_id\`),
+         \`updated_at\` = CURRENT_TIMESTAMP`,
+      [targetUserId, targetDate, waktu, mappedStatus, panitiaIdVal, adminIdVal]
+    )
 
-    if (existingAbsensi) {
-      const updatePayload: AbsensiPayload = {
-        waktu,
-        status: mappedStatus,
-      }
+    const absensiId = upsertResult.insertId || undefined
 
-      if (isAdminUpdate) {
-        updatePayload.admin_id = adminSessionId
-      } else {
-        updatePayload.panitia_id = qr.panitia_id
-      }
-
-      const { data: updateData, error: updateError } = await (
-        await createClient()
-      )
-        .from("absensi")
-        .update(updatePayload as unknown as Record<string, unknown>)
-        .eq("id", existingAbsensi.id as number)
-        .select("*, users ( nama )")
-        .single()
-      resultData = updateData
-      resultError = updateError
+    // Ambil nama siswa: untuk siswa sendiri sudah ada di session (0 query),
+    // hanya query users jika admin melakukan manual update untuk siswa lain.
+    let targetNama = "Siswa"
+    if (!isAdminUpdate && actorForAudit?.id === targetUserId && actorForAudit.nama) {
+      targetNama = actorForAudit.nama
     } else {
-      const insertPayload: AbsensiPayload = {
-        user_id: targetUserId,
-        tanggal: targetDate,
-        waktu,
-        status: mappedStatus,
-        panitia_id: qr.panitia_id,
-      }
-
-      if (isAdminUpdate) {
-        insertPayload.admin_id = adminSessionId
-      }
-
-      const { data: insertData, error: insertError } = await (
-        await createClient()
+      const targetUser = await queryOne<{ nama: string }>(
+        "SELECT `nama` FROM `users` WHERE `id` = ? LIMIT 1",
+        [targetUserId]
       )
-        .from("absensi")
-        .insert([insertPayload as unknown as Record<string, unknown>])
-        .select("*, users ( nama )")
-        .single()
-      resultData = insertData
-      resultError = insertError
+      if (targetUser?.nama) targetNama = targetUser.nama
     }
-
-    if (resultError) {
-      console.error("Database Operation Error:", resultError)
-      throw new Error(`Gagal menyimpan data: ${resultError.message}`)
-    }
-
-    const finalData = resultData as unknown as AbsensiInsertResponse
 
     const isPanitiaQR = qr.panitia_id !== null && qr.panitia_id !== undefined
     if (!qr.is_simulation && (isPanitiaQR || config.ENABLE_ONE_TIME_SCAN)) {
       try {
-        const db = await createClient()
-        const { error: updateQR } = await db
-          .from("qr_token")
-          .update({ aktif: false } as Record<string, unknown>)
-          .eq("id", Number(qr.id))
-        if (updateQR) {
-          console.error("[SCAN QR] Gagal nonaktifkan QR token:", updateQR)
-        }
+        await query(
+          "UPDATE `qr_token` SET `aktif` = 0 WHERE `id` = ? AND `aktif` = 1",
+          [Number(qr.id)]
+        )
       } catch (svcErr: unknown) {
         console.error("[SCAN QR] Exception saat nonaktifkan QR:", svcErr)
       }
     }
 
     if (actorForAudit) {
-      await createAuditLog({
+      void createAuditLog({
         actor: actorForAudit,
         action: "scan_qr",
         targetType: "absensi",
-        targetId: finalData?.id,
+        targetId: absensiId,
         description: isAdminUpdate
-          ? `${actorForAudit.nama} manually recorded attendance for ${finalData?.users?.nama || `user:${targetUserId}`} (${mappedStatus})`
+          ? `${actorForAudit.nama} manually recorded attendance for ${targetNama} (${mappedStatus})`
           : `${actorForAudit.nama} scanned QR and marked attendance as ${mappedStatus}`,
       })
     }
@@ -370,7 +320,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
     return Response.json({
       success: true,
       message: "Absensi berhasil dicatat",
-      nama: finalData?.users?.nama || "Siswa",
+      nama: targetNama,
     })
   } catch (err: unknown) {
     if (err instanceof Error && err.message === "Unauthorized") {

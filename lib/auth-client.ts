@@ -372,10 +372,21 @@ export async function fetchSession(): Promise<FullSessionData | null> {
       lastFetchTime = now
       return data
     }
+
+    // Server merespons sukses tetapi menyatakan TIDAK ada sesi valid
+    // (mis. cookie sudah kedaluwarsa). Jangan fallback ke localStorage:
+    // itu membuat aplikasi menganggap user masih login padahal server
+    // menolaknya, sehingga halaman hanya loading tanpa data dan tidak
+    // pernah redirect ke halaman login.
+    clearSessionCache()
+    clearAllLocalStorageSessions()
+    return null
   } catch (err) {
     console.error("Failed to fetch session:", err)
   }
 
+  // Fallback ke localStorage HANYA jika request gagal (offline/timeout),
+  // bukan saat server secara eksplisit menyatakan sesi tidak valid.
   const fallback = getEffectiveSession()
   if (fallback) {
     const result: FullSessionData = { user: fallback }

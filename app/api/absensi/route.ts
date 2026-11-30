@@ -5,7 +5,10 @@ import { canAccessUserData } from "@/lib/auth-client"
 import type { AbsensiWithUserSummary } from "@/lib/app-types"
 import { withRequestMetrics } from "@/lib/request-metrics"
 import { safePagination, COST_SAFETY } from "@/lib/cost-safety"
-import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
+import {
+  checkMemoryRateLimitPreset,
+  rateLimitErrorResponse,
+} from "@/lib/rate-limit"
 
 import {
   costGuardObserveRequest,
@@ -27,10 +30,13 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
   if (emergencyResp) return emergencyResp
 
   try {
-    const rl = await checkRateLimitPreset({ req, scope: "auth" })
-    if (!rl.allowed) return rateLimitErrorResponse(rl.resetAt)
-
     const session = await requireAuthenticatedSession()
+    const rl = checkMemoryRateLimitPreset({
+      req,
+      scope: "auth",
+      suffix: String(session.id),
+    })
+    if (!rl.allowed) return rateLimitErrorResponse(rl.resetAt)
     
     return withRequestDeduplication(req, session.id, async () => {
       const { searchParams } = new URL(req.url)

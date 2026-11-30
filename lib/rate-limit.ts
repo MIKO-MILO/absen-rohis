@@ -202,3 +202,88 @@ export async function checkRateLimitPreset(input: RateLimitPresetInput) {
     failClosed,
   })
 }
+
+// ─── High-concurrency In-Memory Rate Limiter (0 DB queries) ──────────────────
+// Cocok untuk endpoint trafik tinggi yang sudah terautentikasi (scope: auth / qr-scan)
+// agar tidak memicu row-lock contention di MySQL dan tidak memblokir NAT IP sekolah.
+interface MemoryBucket {
+  count: number
+  windowStart: number
+  windowMs: number
+}
+
+const globalForMemoryRateLimit = global as unknown as {
+  memoryRateLimitBuckets: Map<string, MemoryBucket> | undefined
+  memoryRateLimitLastSweep: number | undefined
+}
+
+function getMemoryBuckets(): Map<string, MemoryBucket> {
+  if (!globalForMemoryRateLimit.memoryRateLimitBuckets) {
+    globalForMemoryRateLimit.memoryRateLimitBuckets = new Map()
+  }
+  return globalForMemoryRateLimit.memoryRateLimitBuckets
+}
+
+function sweepExpiredMemoryBuckets(buckets: Map<string, MemoryBucket>, nowMs: number) {
+  const lastSweep = globalForMemoryRateLimit.memoryRateLimitLastSweep ?? 0
+  if (buckets.size < 5000 && nowMs - lastSweep < 60_000) return
+  globalForMemoryRateLimit.memoryRateLimitLastSweep = nowMs
+  for (const [k, v] of buckets.entries()) {
+    if (nowMs - v.windowStart >= v.windowMs) {
+      buckets.delete(k)
+    }
+  }
+}
+
+export function checkMemoryRateLimit(input: {
+  key: string
+  limit: number
+  windowSeconds: number
+}): RateLimitResult {
+  const nowMs = Date.now()
+  const windowMs = input.windowSeconds * 1000
+  const buckets = getMemoryBuckets()
+  sweepExpiredMemoryBuckets(buckets, nowMs)
+
+  const existing = buckets.get(input.key)
+  if (!existing || nowMs - existing.windowStart >= windowMs) {
+    buckets.set(input.key, { count: 1, windowStart: nowMs, windowMs })
+    return {
+      allowed: true,
+      remaining: Math.max(0, input.limit - 1),
+      resetAt: new Date(nowMs + windowMs),
+    }
+  }
+
+  existing.count += 1
+  const allowed = existing.count <= input.limit
+  return {
+    allowed,
+    remaining: Math.max(0, input.limit - existing.count),
+    resetAt: new Date(existing.windowStart + windowMs),
+  }
+}
+
+export function checkMemoryRateLimitPreset(input: {
+  req: Request
+  scope: "public" | "auth" | "login" | "qr-scan"
+  suffix?: string
+}): RateLimitResult {
+  const cfg = COST_SAFETY.rateLimit
+  const limit =
+    input.scope === "qr-scan"
+      ? cfg.qrScanPerMin
+      : input.scope === "login"
+        ? cfg.loginPerMin
+        : input.scope === "public"
+          ? cfg.publicPerMin
+          : cfg.authPerMin
+
+  // Jika suffix (misal user_id) diberikan, key memakai user_id agar WiFi sekolah (NAT) tidak saling blokir.
+  const identity = input.suffix ? `u:${input.suffix}` : `ip:${getClientIp(input.req)}`
+  return checkMemoryRateLimit({
+    key: `mem:${input.scope}:${identity}`,
+    limit,
+    windowSeconds: 60,
+  })
+}
