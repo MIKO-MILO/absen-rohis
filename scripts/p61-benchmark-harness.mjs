@@ -288,10 +288,15 @@ async function phasePrepare() {
     state.dummyNis = dummySpecs.map((s) => s.nis)
     saveState(state)
 
-    // 4) Login tiap siswa dummy (identifier = NIS, password = NIS)
+    // 4) Login tiap siswa dummy (identifier = NIS, password = NIS).
+    //    XFF unik per siswa: rate limit login per-IP (5/mnt, produksi) tetap
+    //    aktif dan TIDAK dilonggarkan — tiap siswa = satu IP sekolah yang
+    //    berbeda, realistis untuk simulasi banyak klien.
     const studentCookies = []
-    for (const spec of dummySpecs) {
-      const r = await login(spec.nis, spec.password)
+    for (let i = 0; i < dummySpecs.length; i++) {
+      const spec = dummySpecs[i]
+      const xff = `10.41.${Math.floor(i / 250)}.${(i % 250) + 1}`
+      const r = await login(spec.nis, spec.password, xff)
       studentCookies.push(r.sessionCookie)
     }
     state.studentCookies = studentCookies
@@ -412,8 +417,10 @@ async function phaseTokens() {
   state.panitiaCookie = panitia.sessionCookie
 
   const studentCookies = []
-  for (const nis of state.dummyNis) {
-    const r = await login(nis, nis)
+  for (let i = 0; i < state.dummyNis.length; i++) {
+    const nis = state.dummyNis[i]
+    const xff = `10.41.${Math.floor(i / 250)}.${(i % 250) + 1}`
+    const r = await login(nis, nis, xff)
     studentCookies.push(r.sessionCookie)
   }
   state.studentCookies = studentCookies

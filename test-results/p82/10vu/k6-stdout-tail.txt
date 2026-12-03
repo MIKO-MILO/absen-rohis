@@ -1,0 +1,229 @@
+
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  38% ] 2 VUs   0m23.0s/1m0s
+
+running (1m24.0s), 02/13 VUs, 218 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  40% ] 2 VUs   0m24.0s/1m0s
+
+running (1m25.0s), 02/13 VUs, 220 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  42% ] 2 VUs   0m25.0s/1m0s
+
+running (1m26.0s), 02/13 VUs, 220 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  43% ] 2 VUs   0m26.0s/1m0s
+
+running (1m27.0s), 02/13 VUs, 220 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  45% ] 2 VUs   0m27.0s/1m0s
+
+running (1m28.0s), 02/13 VUs, 222 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  47% ] 2 VUs   0m28.0s/1m0s
+
+running (1m29.0s), 02/13 VUs, 222 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  48% ] 2 VUs   0m29.0s/1m0s
+
+running (1m30.0s), 02/13 VUs, 222 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  50% ] 2 VUs   0m30.0s/1m0s
+
+running (1m31.0s), 02/13 VUs, 224 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  52% ] 2 VUs   0m31.0s/1m0s
+
+running (1m32.0s), 02/13 VUs, 224 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  53% ] 2 VUs   0m32.0s/1m0s
+
+running (1m33.0s), 02/13 VUs, 224 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  55% ] 2 VUs   0m33.0s/1m0s
+
+running (1m34.0s), 02/13 VUs, 226 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  57% ] 2 VUs   0m34.0s/1m0s
+
+running (1m35.0s), 02/13 VUs, 226 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  58% ] 2 VUs   0m35.0s/1m0s
+
+running (1m36.0s), 02/13 VUs, 226 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  60% ] 2 VUs   0m36.0s/1m0s
+
+running (1m37.0s), 02/13 VUs, 228 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  62% ] 2 VUs   0m37.0s/1m0s
+
+running (1m38.0s), 02/13 VUs, 228 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  63% ] 2 VUs   0m38.0s/1m0s
+
+running (1m39.0s), 02/13 VUs, 228 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  65% ] 2 VUs   0m39.0s/1m0s
+
+running (1m40.0s), 02/13 VUs, 230 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  67% ] 2 VUs   0m40.0s/1m0s
+
+running (1m41.0s), 02/13 VUs, 230 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  68% ] 2 VUs   0m41.0s/1m0s
+
+running (1m42.0s), 02/13 VUs, 230 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  70% ] 2 VUs   0m42.0s/1m0s
+
+running (1m43.0s), 02/13 VUs, 232 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  72% ] 2 VUs   0m43.0s/1m0s
+
+running (1m44.0s), 02/13 VUs, 232 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  73% ] 2 VUs   0m44.0s/1m0s
+
+running (1m45.0s), 02/13 VUs, 232 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  75% ] 2 VUs   0m45.0s/1m0s
+
+running (1m46.0s), 02/13 VUs, 234 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  77% ] 2 VUs   0m46.0s/1m0s
+
+running (1m47.0s), 02/13 VUs, 234 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  78% ] 2 VUs   0m47.0s/1m0s
+
+running (1m48.0s), 02/13 VUs, 234 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  80% ] 2 VUs   0m48.0s/1m0s
+
+running (1m49.0s), 02/13 VUs, 236 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  82% ] 2 VUs   0m49.0s/1m0s
+
+running (1m50.0s), 02/13 VUs, 236 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  83% ] 2 VUs   0m50.0s/1m0s
+
+running (1m51.0s), 02/13 VUs, 236 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  85% ] 2 VUs   0m51.0s/1m0s
+
+running (1m52.0s), 02/13 VUs, 238 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  87% ] 2 VUs   0m52.0s/1m0s
+
+running (1m53.0s), 02/13 VUs, 238 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  88% ] 2 VUs   0m53.0s/1m0s
+
+running (1m54.0s), 02/13 VUs, 238 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  90% ] 2 VUs   0m54.0s/1m0s
+
+running (1m55.0s), 02/13 VUs, 240 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  92% ] 2 VUs   0m55.0s/1m0s
+
+running (1m56.0s), 02/13 VUs, 240 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  93% ] 2 VUs   0m56.0s/1m0s
+
+running (1m57.0s), 02/13 VUs, 240 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  95% ] 2 VUs   0m57.0s/1m0s
+
+running (1m58.0s), 02/13 VUs, 242 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  97% ] 2 VUs   0m58.0s/1m0s
+
+running (1m59.0s), 02/13 VUs, 242 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  98% ] 2 VUs   0m59.0s/1m0s
+
+running (2m00.0s), 02/13 VUs, 242 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [ 100% ] 2 VUs   1m00.0s/1m0s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<2000' p(95)=22.66ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    p82_login_ok...................: 4     0.033314/s
+    p82_qr_status_ok...............: 40    0.333143/s
+
+    HTTP
+    http_req_duration..............: avg=4.82ms min=1.99ms med=3.01ms max=23.53ms p(90)=5.45ms p(95)=22.66ms p(99)=23.4ms
+      { expected_response:true }...: avg=4.82ms min=1.99ms med=3.01ms max=23.53ms p(90)=5.45ms p(95)=22.66ms p(99)=23.4ms
+    http_req_failed................: 0.00% 0 out of 44
+    http_reqs......................: 44    0.366458/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.19s  min=3s     med=3s     max=15.02s  p(90)=3s     p(95)=3s      p(99)=15.02s
+    iterations.....................: 244   2.032175/s
+    vus............................: 2     min=2       max=11
+    vus_max........................: 13    min=13      max=13
+
+    NETWORK
+    data_received..................: 43 kB 356 B/s
+    data_sent......................: 12 kB 99 B/s
+
+
+
+
+running (2m00.1s), 00/13 VUs, 244 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers  ✓ [ 100% ] 2 VUs   1m0s

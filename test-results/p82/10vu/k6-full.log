@@ -1,0 +1,857 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: C:\PROJECT ROHIS\absen-rohis\scripts\k6-p82-mixed.js
+        output: -
+
+     scenarios: (100.00%) 3 scenarios, 13 max VUs, 2m30s max duration (incl. graceful stop):
+              * login: 1 looping VUs for 1m0s (exec: loginFlow, gracefulStop: 30s)
+              * students: 10 looping VUs for 1m0s (exec: studentFlow, gracefulStop: 30s)
+              * pollers: 2 looping VUs for 1m0s (exec: pollFlow, startTime: 1m0s, gracefulStop: 30s)
+
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:26+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m01.0s), 11/13 VUs, 0 complete and 0 interrupted iterations
+login      [   2% ] 1 VUs    0m01.0s/1m0s
+students   [   2% ] 10 VUs   0m01.0s/1m0s
+pollers  • [   0% ] waiting  0m59.0s
+
+running (0m02.0s), 11/13 VUs, 0 complete and 0 interrupted iterations
+login      [   3% ] 1 VUs    0m02.0s/1m0s
+students   [   3% ] 10 VUs   0m02.0s/1m0s
+pollers  • [   0% ] waiting  0m58.0s
+
+running (0m03.0s), 11/13 VUs, 0 complete and 0 interrupted iterations
+login      [   5% ] 1 VUs    0m03.0s/1m0s
+students   [   5% ] 10 VUs   0m03.0s/1m0s
+pollers  • [   0% ] waiting  0m57.0s
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:29+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m04.0s), 11/13 VUs, 10 complete and 0 interrupted iterations
+login      [   7% ] 1 VUs    0m04.0s/1m0s
+students   [   7% ] 10 VUs   0m04.0s/1m0s
+pollers  • [   0% ] waiting  0m56.0s
+
+running (0m05.0s), 11/13 VUs, 10 complete and 0 interrupted iterations
+login      [   8% ] 1 VUs    0m05.0s/1m0s
+students   [   8% ] 10 VUs   0m05.0s/1m0s
+pollers  • [   0% ] waiting  0m55.0s
+
+running (0m06.0s), 11/13 VUs, 10 complete and 0 interrupted iterations
+login      [  10% ] 1 VUs    0m06.0s/1m0s
+students   [  10% ] 10 VUs   0m06.0s/1m0s
+pollers  • [   0% ] waiting  0m54.0s
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:32+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m07.0s), 11/13 VUs, 20 complete and 0 interrupted iterations
+login      [  12% ] 1 VUs    0m07.0s/1m0s
+students   [  12% ] 10 VUs   0m07.0s/1m0s
+pollers  • [   0% ] waiting  0m53.0s
+
+running (0m08.0s), 11/13 VUs, 20 complete and 0 interrupted iterations
+login      [  13% ] 1 VUs    0m08.0s/1m0s
+students   [  13% ] 10 VUs   0m08.0s/1m0s
+pollers  • [   0% ] waiting  0m52.0s
+
+running (0m09.0s), 11/13 VUs, 20 complete and 0 interrupted iterations
+login      [  15% ] 1 VUs    0m09.0s/1m0s
+students   [  15% ] 10 VUs   0m09.0s/1m0s
+pollers  • [   0% ] waiting  0m51.0s
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:35+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m10.0s), 11/13 VUs, 30 complete and 0 interrupted iterations
+login      [  17% ] 1 VUs    0m10.0s/1m0s
+students   [  17% ] 10 VUs   0m10.0s/1m0s
+pollers  • [   0% ] waiting  0m50.0s
+
+running (0m11.0s), 11/13 VUs, 30 complete and 0 interrupted iterations
+login      [  18% ] 1 VUs    0m11.0s/1m0s
+students   [  18% ] 10 VUs   0m11.0s/1m0s
+pollers  • [   0% ] waiting  0m49.0s
+
+running (0m12.0s), 11/13 VUs, 30 complete and 0 interrupted iterations
+login      [  20% ] 1 VUs    0m12.0s/1m0s
+students   [  20% ] 10 VUs   0m12.0s/1m0s
+pollers  • [   0% ] waiting  0m48.0s
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:38+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m13.0s), 11/13 VUs, 40 complete and 0 interrupted iterations
+login      [  22% ] 1 VUs    0m13.0s/1m0s
+students   [  22% ] 10 VUs   0m13.0s/1m0s
+pollers  • [   0% ] waiting  0m47.0s
+
+running (0m14.0s), 11/13 VUs, 40 complete and 0 interrupted iterations
+login      [  23% ] 1 VUs    0m14.0s/1m0s
+students   [  23% ] 10 VUs   0m14.0s/1m0s
+pollers  • [   0% ] waiting  0m46.0s
+
+running (0m15.0s), 11/13 VUs, 40 complete and 0 interrupted iterations
+login      [  25% ] 1 VUs    0m15.0s/1m0s
+students   [  25% ] 10 VUs   0m15.0s/1m0s
+pollers  • [   0% ] waiting  0m45.0s
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:41+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m16.0s), 11/13 VUs, 51 complete and 0 interrupted iterations
+login      [  27% ] 1 VUs    0m16.0s/1m0s
+students   [  27% ] 10 VUs   0m16.0s/1m0s
+pollers  • [   0% ] waiting  0m44.0s
+
+running (0m17.0s), 11/13 VUs, 51 complete and 0 interrupted iterations
+login      [  28% ] 1 VUs    0m17.0s/1m0s
+students   [  28% ] 10 VUs   0m17.0s/1m0s
+pollers  • [   0% ] waiting  0m43.0s
+
+running (0m18.0s), 11/13 VUs, 51 complete and 0 interrupted iterations
+login      [  30% ] 1 VUs    0m18.0s/1m0s
+students   [  30% ] 10 VUs   0m18.0s/1m0s
+pollers  • [   0% ] waiting  0m42.0s
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:44+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m19.0s), 11/13 VUs, 61 complete and 0 interrupted iterations
+login      [  32% ] 1 VUs    0m19.0s/1m0s
+students   [  32% ] 10 VUs   0m19.0s/1m0s
+pollers  • [   0% ] waiting  0m41.0s
+
+running (0m20.0s), 11/13 VUs, 61 complete and 0 interrupted iterations
+login      [  33% ] 1 VUs    0m20.0s/1m0s
+students   [  33% ] 10 VUs   0m20.0s/1m0s
+pollers  • [   0% ] waiting  0m40.0s
+
+running (0m21.0s), 11/13 VUs, 61 complete and 0 interrupted iterations
+login      [  35% ] 1 VUs    0m21.0s/1m0s
+students   [  35% ] 10 VUs   0m21.0s/1m0s
+pollers  • [   0% ] waiting  0m39.0s
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:47+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m22.0s), 11/13 VUs, 71 complete and 0 interrupted iterations
+login      [  37% ] 1 VUs    0m22.0s/1m0s
+students   [  37% ] 10 VUs   0m22.0s/1m0s
+pollers  • [   0% ] waiting  0m38.0s
+
+running (0m23.0s), 11/13 VUs, 71 complete and 0 interrupted iterations
+login      [  38% ] 1 VUs    0m23.0s/1m0s
+students   [  38% ] 10 VUs   0m23.0s/1m0s
+pollers  • [   0% ] waiting  0m37.0s
+
+running (0m24.0s), 11/13 VUs, 71 complete and 0 interrupted iterations
+login      [  40% ] 1 VUs    0m24.0s/1m0s
+students   [  40% ] 10 VUs   0m24.0s/1m0s
+pollers  • [   0% ] waiting  0m36.0s
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:50+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m25.0s), 11/13 VUs, 81 complete and 0 interrupted iterations
+login      [  42% ] 1 VUs    0m25.0s/1m0s
+students   [  42% ] 10 VUs   0m25.0s/1m0s
+pollers  • [   0% ] waiting  0m35.0s
+
+running (0m26.0s), 11/13 VUs, 81 complete and 0 interrupted iterations
+login      [  43% ] 1 VUs    0m26.0s/1m0s
+students   [  43% ] 10 VUs   0m26.0s/1m0s
+pollers  • [   0% ] waiting  0m34.0s
+
+running (0m27.0s), 11/13 VUs, 81 complete and 0 interrupted iterations
+login      [  45% ] 1 VUs    0m27.0s/1m0s
+students   [  45% ] 10 VUs   0m27.0s/1m0s
+pollers  • [   0% ] waiting  0m33.0s
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:53+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m28.0s), 11/13 VUs, 91 complete and 0 interrupted iterations
+login      [  47% ] 1 VUs    0m28.0s/1m0s
+students   [  47% ] 10 VUs   0m28.0s/1m0s
+pollers  • [   0% ] waiting  0m32.0s
+
+running (0m29.0s), 11/13 VUs, 91 complete and 0 interrupted iterations
+login      [  48% ] 1 VUs    0m29.0s/1m0s
+students   [  48% ] 10 VUs   0m29.0s/1m0s
+pollers  • [   0% ] waiting  0m31.0s
+
+running (0m30.0s), 11/13 VUs, 91 complete and 0 interrupted iterations
+login      [  50% ] 1 VUs    0m30.0s/1m0s
+students   [  50% ] 10 VUs   0m30.0s/1m0s
+pollers  • [   0% ] waiting  0m30.0s
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:56+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m31.0s), 11/13 VUs, 102 complete and 0 interrupted iterations
+login      [  52% ] 1 VUs    0m31.0s/1m0s
+students   [  52% ] 10 VUs   0m31.0s/1m0s
+pollers  • [   0% ] waiting  0m29.0s
+
+running (0m32.0s), 11/13 VUs, 102 complete and 0 interrupted iterations
+login      [  53% ] 1 VUs    0m32.0s/1m0s
+students   [  53% ] 10 VUs   0m32.0s/1m0s
+pollers  • [   0% ] waiting  0m28.0s
+
+running (0m33.0s), 11/13 VUs, 102 complete and 0 interrupted iterations
+login      [  55% ] 1 VUs    0m33.0s/1m0s
+students   [  55% ] 10 VUs   0m33.0s/1m0s
+pollers  • [   0% ] waiting  0m27.0s
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:35:59+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m34.0s), 11/13 VUs, 112 complete and 0 interrupted iterations
+login      [  57% ] 1 VUs    0m34.0s/1m0s
+students   [  57% ] 10 VUs   0m34.0s/1m0s
+pollers  • [   0% ] waiting  0m26.0s
+
+running (0m35.0s), 11/13 VUs, 112 complete and 0 interrupted iterations
+login      [  58% ] 1 VUs    0m35.0s/1m0s
+students   [  58% ] 10 VUs   0m35.0s/1m0s
+pollers  • [   0% ] waiting  0m25.0s
+
+running (0m36.0s), 11/13 VUs, 112 complete and 0 interrupted iterations
+login      [  60% ] 1 VUs    0m36.0s/1m0s
+students   [  60% ] 10 VUs   0m36.0s/1m0s
+pollers  • [   0% ] waiting  0m24.0s
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:02+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m37.0s), 11/13 VUs, 122 complete and 0 interrupted iterations
+login      [  62% ] 1 VUs    0m37.0s/1m0s
+students   [  62% ] 10 VUs   0m37.0s/1m0s
+pollers  • [   0% ] waiting  0m23.0s
+
+running (0m38.0s), 11/13 VUs, 122 complete and 0 interrupted iterations
+login      [  63% ] 1 VUs    0m38.0s/1m0s
+students   [  63% ] 10 VUs   0m38.0s/1m0s
+pollers  • [   0% ] waiting  0m22.0s
+
+running (0m39.0s), 11/13 VUs, 122 complete and 0 interrupted iterations
+login      [  65% ] 1 VUs    0m39.0s/1m0s
+students   [  65% ] 10 VUs   0m39.0s/1m0s
+pollers  • [   0% ] waiting  0m21.0s
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:05+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m40.0s), 11/13 VUs, 132 complete and 0 interrupted iterations
+login      [  67% ] 1 VUs    0m40.0s/1m0s
+students   [  67% ] 10 VUs   0m40.0s/1m0s
+pollers  • [   0% ] waiting  0m20.0s
+
+running (0m41.0s), 11/13 VUs, 132 complete and 0 interrupted iterations
+login      [  68% ] 1 VUs    0m41.0s/1m0s
+students   [  68% ] 10 VUs   0m41.0s/1m0s
+pollers  • [   0% ] waiting  0m19.0s
+
+running (0m42.0s), 11/13 VUs, 132 complete and 0 interrupted iterations
+login      [  70% ] 1 VUs    0m42.0s/1m0s
+students   [  70% ] 10 VUs   0m42.0s/1m0s
+pollers  • [   0% ] waiting  0m18.0s
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:08+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m43.0s), 11/13 VUs, 142 complete and 0 interrupted iterations
+login      [  72% ] 1 VUs    0m43.0s/1m0s
+students   [  72% ] 10 VUs   0m43.0s/1m0s
+pollers  • [   0% ] waiting  0m17.0s
+
+running (0m44.0s), 11/13 VUs, 142 complete and 0 interrupted iterations
+login      [  73% ] 1 VUs    0m44.0s/1m0s
+students   [  73% ] 10 VUs   0m44.0s/1m0s
+pollers  • [   0% ] waiting  0m16.0s
+
+running (0m45.0s), 11/13 VUs, 142 complete and 0 interrupted iterations
+login      [  75% ] 1 VUs    0m45.0s/1m0s
+students   [  75% ] 10 VUs   0m45.0s/1m0s
+pollers  • [   0% ] waiting  0m15.0s
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:11+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m46.0s), 11/13 VUs, 153 complete and 0 interrupted iterations
+login      [  77% ] 1 VUs    0m46.0s/1m0s
+students   [  77% ] 10 VUs   0m46.0s/1m0s
+pollers  • [   0% ] waiting  0m14.0s
+
+running (0m47.0s), 11/13 VUs, 153 complete and 0 interrupted iterations
+login      [  78% ] 1 VUs    0m47.0s/1m0s
+students   [  78% ] 10 VUs   0m47.0s/1m0s
+pollers  • [   0% ] waiting  0m13.0s
+
+running (0m48.0s), 11/13 VUs, 153 complete and 0 interrupted iterations
+login      [  80% ] 1 VUs    0m48.0s/1m0s
+students   [  80% ] 10 VUs   0m48.0s/1m0s
+pollers  • [   0% ] waiting  0m12.0s
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:14+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m49.0s), 11/13 VUs, 163 complete and 0 interrupted iterations
+login      [  82% ] 1 VUs    0m49.0s/1m0s
+students   [  82% ] 10 VUs   0m49.0s/1m0s
+pollers  • [   0% ] waiting  0m11.0s
+
+running (0m50.0s), 11/13 VUs, 163 complete and 0 interrupted iterations
+login      [  83% ] 1 VUs    0m50.0s/1m0s
+students   [  83% ] 10 VUs   0m50.0s/1m0s
+pollers  • [   0% ] waiting  0m10.0s
+
+running (0m51.0s), 11/13 VUs, 163 complete and 0 interrupted iterations
+login      [  85% ] 1 VUs    0m51.0s/1m0s
+students   [  85% ] 10 VUs   0m51.0s/1m0s
+pollers  • [   0% ] waiting  0m09.0s
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:17+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m52.0s), 11/13 VUs, 173 complete and 0 interrupted iterations
+login      [  87% ] 1 VUs    0m52.0s/1m0s
+students   [  87% ] 10 VUs   0m52.0s/1m0s
+pollers  • [   0% ] waiting  0m08.0s
+
+running (0m53.0s), 11/13 VUs, 173 complete and 0 interrupted iterations
+login      [  88% ] 1 VUs    0m53.0s/1m0s
+students   [  88% ] 10 VUs   0m53.0s/1m0s
+pollers  • [   0% ] waiting  0m07.0s
+
+running (0m54.0s), 11/13 VUs, 173 complete and 0 interrupted iterations
+login      [  90% ] 1 VUs    0m54.0s/1m0s
+students   [  90% ] 10 VUs   0m54.0s/1m0s
+pollers  • [   0% ] waiting  0m06.0s
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:20+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m55.0s), 11/13 VUs, 183 complete and 0 interrupted iterations
+login      [  92% ] 1 VUs    0m55.0s/1m0s
+students   [  92% ] 10 VUs   0m55.0s/1m0s
+pollers  • [   0% ] waiting  0m05.0s
+
+running (0m56.0s), 11/13 VUs, 183 complete and 0 interrupted iterations
+login      [  93% ] 1 VUs    0m56.0s/1m0s
+students   [  93% ] 10 VUs   0m56.0s/1m0s
+pollers  • [   0% ] waiting  0m04.0s
+
+running (0m57.0s), 11/13 VUs, 183 complete and 0 interrupted iterations
+login      [  95% ] 1 VUs    0m57.0s/1m0s
+students   [  95% ] 10 VUs   0m57.0s/1m0s
+pollers  • [   0% ] waiting  0m03.0s
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+time="2026-12-03T10:36:23+07:00" level=info msg="[students] instance undefined tanpa pasangan — idle" source=console
+
+running (0m58.0s), 11/13 VUs, 193 complete and 0 interrupted iterations
+login      [  97% ] 1 VUs    0m58.0s/1m0s
+students   [  97% ] 10 VUs   0m58.0s/1m0s
+pollers  • [   0% ] waiting  0m02.0s
+
+running (0m59.0s), 11/13 VUs, 193 complete and 0 interrupted iterations
+login      [  98% ] 1 VUs    0m59.0s/1m0s
+students   [  98% ] 10 VUs   0m59.0s/1m0s
+pollers  • [   0% ] waiting  0m01.0s
+
+running (1m00.0s), 11/13 VUs, 193 complete and 0 interrupted iterations
+login      [ 100% ] 1 VUs    1m00.0s/1m0s
+students   [ 100% ] 10 VUs   1m00.0s/1m0s
+pollers  • [   0% ] waiting  0m00.0s
+
+running (1m01.0s), 02/13 VUs, 204 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [   2% ] 2 VUs   0m01.0s/1m0s
+
+running (1m02.0s), 02/13 VUs, 204 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [   3% ] 2 VUs   0m02.0s/1m0s
+
+running (1m03.0s), 02/13 VUs, 204 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [   5% ] 2 VUs   0m03.0s/1m0s
+
+running (1m04.0s), 02/13 VUs, 206 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [   7% ] 2 VUs   0m04.0s/1m0s
+
+running (1m05.0s), 02/13 VUs, 206 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [   8% ] 2 VUs   0m05.0s/1m0s
+
+running (1m06.0s), 02/13 VUs, 206 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  10% ] 2 VUs   0m06.0s/1m0s
+
+running (1m07.0s), 02/13 VUs, 208 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  12% ] 2 VUs   0m07.0s/1m0s
+
+running (1m08.0s), 02/13 VUs, 208 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  13% ] 2 VUs   0m08.0s/1m0s
+
+running (1m09.0s), 02/13 VUs, 208 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  15% ] 2 VUs   0m09.0s/1m0s
+
+running (1m10.0s), 02/13 VUs, 210 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  17% ] 2 VUs   0m10.0s/1m0s
+
+running (1m11.0s), 02/13 VUs, 210 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  18% ] 2 VUs   0m11.0s/1m0s
+
+running (1m12.0s), 02/13 VUs, 210 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  20% ] 2 VUs   0m12.0s/1m0s
+
+running (1m13.0s), 02/13 VUs, 212 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  22% ] 2 VUs   0m13.0s/1m0s
+
+running (1m14.0s), 02/13 VUs, 212 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  23% ] 2 VUs   0m14.0s/1m0s
+
+running (1m15.0s), 02/13 VUs, 212 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  25% ] 2 VUs   0m15.0s/1m0s
+
+running (1m16.0s), 02/13 VUs, 214 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  27% ] 2 VUs   0m16.0s/1m0s
+
+running (1m17.0s), 02/13 VUs, 214 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  28% ] 2 VUs   0m17.0s/1m0s
+
+running (1m18.0s), 02/13 VUs, 214 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  30% ] 2 VUs   0m18.0s/1m0s
+
+running (1m19.0s), 02/13 VUs, 216 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  32% ] 2 VUs   0m19.0s/1m0s
+
+running (1m20.0s), 02/13 VUs, 216 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  33% ] 2 VUs   0m20.0s/1m0s
+
+running (1m21.0s), 02/13 VUs, 216 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  35% ] 2 VUs   0m21.0s/1m0s
+
+running (1m22.0s), 02/13 VUs, 218 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  37% ] 2 VUs   0m22.0s/1m0s
+
+running (1m23.0s), 02/13 VUs, 218 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  38% ] 2 VUs   0m23.0s/1m0s
+
+running (1m24.0s), 02/13 VUs, 218 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  40% ] 2 VUs   0m24.0s/1m0s
+
+running (1m25.0s), 02/13 VUs, 220 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  42% ] 2 VUs   0m25.0s/1m0s
+
+running (1m26.0s), 02/13 VUs, 220 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  43% ] 2 VUs   0m26.0s/1m0s
+
+running (1m27.0s), 02/13 VUs, 220 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  45% ] 2 VUs   0m27.0s/1m0s
+
+running (1m28.0s), 02/13 VUs, 222 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  47% ] 2 VUs   0m28.0s/1m0s
+
+running (1m29.0s), 02/13 VUs, 222 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  48% ] 2 VUs   0m29.0s/1m0s
+
+running (1m30.0s), 02/13 VUs, 222 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  50% ] 2 VUs   0m30.0s/1m0s
+
+running (1m31.0s), 02/13 VUs, 224 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  52% ] 2 VUs   0m31.0s/1m0s
+
+running (1m32.0s), 02/13 VUs, 224 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  53% ] 2 VUs   0m32.0s/1m0s
+
+running (1m33.0s), 02/13 VUs, 224 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  55% ] 2 VUs   0m33.0s/1m0s
+
+running (1m34.0s), 02/13 VUs, 226 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  57% ] 2 VUs   0m34.0s/1m0s
+
+running (1m35.0s), 02/13 VUs, 226 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  58% ] 2 VUs   0m35.0s/1m0s
+
+running (1m36.0s), 02/13 VUs, 226 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  60% ] 2 VUs   0m36.0s/1m0s
+
+running (1m37.0s), 02/13 VUs, 228 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  62% ] 2 VUs   0m37.0s/1m0s
+
+running (1m38.0s), 02/13 VUs, 228 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  63% ] 2 VUs   0m38.0s/1m0s
+
+running (1m39.0s), 02/13 VUs, 228 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  65% ] 2 VUs   0m39.0s/1m0s
+
+running (1m40.0s), 02/13 VUs, 230 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  67% ] 2 VUs   0m40.0s/1m0s
+
+running (1m41.0s), 02/13 VUs, 230 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  68% ] 2 VUs   0m41.0s/1m0s
+
+running (1m42.0s), 02/13 VUs, 230 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  70% ] 2 VUs   0m42.0s/1m0s
+
+running (1m43.0s), 02/13 VUs, 232 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  72% ] 2 VUs   0m43.0s/1m0s
+
+running (1m44.0s), 02/13 VUs, 232 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  73% ] 2 VUs   0m44.0s/1m0s
+
+running (1m45.0s), 02/13 VUs, 232 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  75% ] 2 VUs   0m45.0s/1m0s
+
+running (1m46.0s), 02/13 VUs, 234 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  77% ] 2 VUs   0m46.0s/1m0s
+
+running (1m47.0s), 02/13 VUs, 234 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  78% ] 2 VUs   0m47.0s/1m0s
+
+running (1m48.0s), 02/13 VUs, 234 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  80% ] 2 VUs   0m48.0s/1m0s
+
+running (1m49.0s), 02/13 VUs, 236 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  82% ] 2 VUs   0m49.0s/1m0s
+
+running (1m50.0s), 02/13 VUs, 236 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  83% ] 2 VUs   0m50.0s/1m0s
+
+running (1m51.0s), 02/13 VUs, 236 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  85% ] 2 VUs   0m51.0s/1m0s
+
+running (1m52.0s), 02/13 VUs, 238 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  87% ] 2 VUs   0m52.0s/1m0s
+
+running (1m53.0s), 02/13 VUs, 238 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  88% ] 2 VUs   0m53.0s/1m0s
+
+running (1m54.0s), 02/13 VUs, 238 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  90% ] 2 VUs   0m54.0s/1m0s
+
+running (1m55.0s), 02/13 VUs, 240 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  92% ] 2 VUs   0m55.0s/1m0s
+
+running (1m56.0s), 02/13 VUs, 240 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  93% ] 2 VUs   0m56.0s/1m0s
+
+running (1m57.0s), 02/13 VUs, 240 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  95% ] 2 VUs   0m57.0s/1m0s
+
+running (1m58.0s), 02/13 VUs, 242 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  97% ] 2 VUs   0m58.0s/1m0s
+
+running (1m59.0s), 02/13 VUs, 242 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [  98% ] 2 VUs   0m59.0s/1m0s
+
+running (2m00.0s), 02/13 VUs, 242 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers    [ 100% ] 2 VUs   1m00.0s/1m0s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<2000' p(95)=22.66ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    p82_login_ok...................: 4     0.033314/s
+    p82_qr_status_ok...............: 40    0.333143/s
+
+    HTTP
+    http_req_duration..............: avg=4.82ms min=1.99ms med=3.01ms max=23.53ms p(90)=5.45ms p(95)=22.66ms p(99)=23.4ms
+      { expected_response:true }...: avg=4.82ms min=1.99ms med=3.01ms max=23.53ms p(90)=5.45ms p(95)=22.66ms p(99)=23.4ms
+    http_req_failed................: 0.00% 0 out of 44
+    http_reqs......................: 44    0.366458/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.19s  min=3s     med=3s     max=15.02s  p(90)=3s     p(95)=3s      p(99)=15.02s
+    iterations.....................: 244   2.032175/s
+    vus............................: 2     min=2       max=11
+    vus_max........................: 13    min=13      max=13
+
+    NETWORK
+    data_received..................: 43 kB 356 B/s
+    data_sent......................: 12 kB 99 B/s
+
+
+
+
+running (2m00.1s), 00/13 VUs, 244 complete and 0 interrupted iterations
+login    ✓ [ 100% ] 1 VUs   1m0s
+students ✓ [ 100% ] 10 VUs  1m0s
+pollers  ✓ [ 100% ] 2 VUs   1m0s

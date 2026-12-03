@@ -1,0 +1,68 @@
+{
+  "before": {
+    "uptimeSeconds": 6429.5,
+    "timestamp": "2026-12-03T03:46:10.594Z",
+    "memory": {
+      "rssMb": 116.24,
+      "heapUsedMb": 49.28,
+      "heapTotalMb": 78.51,
+      "externalMb": 10.13
+    },
+    "cpu": {
+      "userMs": 35250,
+      "systemMs": 4531
+    },
+    "loadAverage": [
+      0,
+      0,
+      0
+    ],
+    "eventLoop": {
+      "meanLagMs": 20.11,
+      "maxLagMs": 30.31
+    },
+    "mysqlPool": {
+      "connectionLimit": 10,
+      "totalConnections": 3,
+      "idleConnections": 3,
+      "activeConnections": 0,
+      "queuedRequests": 0
+    }
+  },
+  "after": {
+    "uptimeSeconds": 6553.12,
+    "timestamp": "2026-12-03T03:48:14.214Z",
+    "memory": {
+      "rssMb": 154.49,
+      "heapUsedMb": 46.4,
+      "heapTotalMb": 54.76,
+      "externalMb": 3.82
+    },
+    "cpu": {
+      "userMs": 36046,
+      "systemMs": 4609
+    },
+    "loadAverage": [
+      0,
+      0,
+      0
+    ],
+    "eventLoop": {
+      "meanLagMs": 20.12,
+      "maxLagMs": 23.1
+    },
+    "mysqlPool": {
+      "connectionLimit": 10,
+      "totalConnections": 2,
+      "idleConnections": 2,
+      "activeConnections": 0,
+      "queuedRequests": 0
+    }
+  },
+  "sampled": {
+    "samples": 61,
+    "cpuPct": 0.7,
+    "rssMaxMB": 154.5,
+    "cpuMaxPct": null
+  }
+}

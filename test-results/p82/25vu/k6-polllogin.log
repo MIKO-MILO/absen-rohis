@@ -1,0 +1,292 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: C:\PROJECT ROHIS\absen-rohis\scripts\k6-p82-poll-login.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 3 max VUs, 1m30s max duration (incl. graceful stop):
+              * login: 1 looping VUs for 1m0s (exec: loginFlow, gracefulStop: 30s)
+              * pollers: 2 looping VUs for 1m0s (exec: pollFlow, gracefulStop: 30s)
+
+
+running (0m01.0s), 3/3 VUs, 0 complete and 0 interrupted iterations
+login     [   2% ] 1 VUs  0m01.0s/1m0s
+pollers   [   2% ] 2 VUs  0m01.0s/1m0s
+
+running (0m02.0s), 3/3 VUs, 0 complete and 0 interrupted iterations
+login     [   3% ] 1 VUs  0m02.0s/1m0s
+pollers   [   3% ] 2 VUs  0m02.0s/1m0s
+
+running (0m03.0s), 3/3 VUs, 0 complete and 0 interrupted iterations
+login     [   5% ] 1 VUs  0m03.0s/1m0s
+pollers   [   5% ] 2 VUs  0m03.0s/1m0s
+
+running (0m04.0s), 3/3 VUs, 2 complete and 0 interrupted iterations
+login     [   7% ] 1 VUs  0m04.0s/1m0s
+pollers   [   7% ] 2 VUs  0m04.0s/1m0s
+
+running (0m05.0s), 3/3 VUs, 2 complete and 0 interrupted iterations
+login     [   8% ] 1 VUs  0m05.0s/1m0s
+pollers   [   8% ] 2 VUs  0m05.0s/1m0s
+
+running (0m06.0s), 3/3 VUs, 2 complete and 0 interrupted iterations
+login     [  10% ] 1 VUs  0m06.0s/1m0s
+pollers   [  10% ] 2 VUs  0m06.0s/1m0s
+
+running (0m07.0s), 3/3 VUs, 4 complete and 0 interrupted iterations
+login     [  12% ] 1 VUs  0m07.0s/1m0s
+pollers   [  12% ] 2 VUs  0m07.0s/1m0s
+
+running (0m08.0s), 3/3 VUs, 4 complete and 0 interrupted iterations
+login     [  13% ] 1 VUs  0m08.0s/1m0s
+pollers   [  13% ] 2 VUs  0m08.0s/1m0s
+
+running (0m09.0s), 3/3 VUs, 4 complete and 0 interrupted iterations
+login     [  15% ] 1 VUs  0m09.0s/1m0s
+pollers   [  15% ] 2 VUs  0m09.0s/1m0s
+
+running (0m10.0s), 3/3 VUs, 6 complete and 0 interrupted iterations
+login     [  17% ] 1 VUs  0m10.0s/1m0s
+pollers   [  17% ] 2 VUs  0m10.0s/1m0s
+
+running (0m11.0s), 3/3 VUs, 6 complete and 0 interrupted iterations
+login     [  18% ] 1 VUs  0m11.0s/1m0s
+pollers   [  18% ] 2 VUs  0m11.0s/1m0s
+
+running (0m12.0s), 3/3 VUs, 6 complete and 0 interrupted iterations
+login     [  20% ] 1 VUs  0m12.0s/1m0s
+pollers   [  20% ] 2 VUs  0m12.0s/1m0s
+
+running (0m13.0s), 3/3 VUs, 8 complete and 0 interrupted iterations
+login     [  22% ] 1 VUs  0m13.0s/1m0s
+pollers   [  22% ] 2 VUs  0m13.0s/1m0s
+
+running (0m14.0s), 3/3 VUs, 8 complete and 0 interrupted iterations
+login     [  23% ] 1 VUs  0m14.0s/1m0s
+pollers   [  23% ] 2 VUs  0m14.0s/1m0s
+
+running (0m15.0s), 3/3 VUs, 8 complete and 0 interrupted iterations
+login     [  25% ] 1 VUs  0m15.0s/1m0s
+pollers   [  25% ] 2 VUs  0m15.0s/1m0s
+
+running (0m16.0s), 3/3 VUs, 11 complete and 0 interrupted iterations
+login     [  27% ] 1 VUs  0m16.0s/1m0s
+pollers   [  27% ] 2 VUs  0m16.0s/1m0s
+
+running (0m17.0s), 3/3 VUs, 11 complete and 0 interrupted iterations
+login     [  28% ] 1 VUs  0m17.0s/1m0s
+pollers   [  28% ] 2 VUs  0m17.0s/1m0s
+
+running (0m18.0s), 3/3 VUs, 11 complete and 0 interrupted iterations
+login     [  30% ] 1 VUs  0m18.0s/1m0s
+pollers   [  30% ] 2 VUs  0m18.0s/1m0s
+
+running (0m19.0s), 3/3 VUs, 13 complete and 0 interrupted iterations
+login     [  32% ] 1 VUs  0m19.0s/1m0s
+pollers   [  32% ] 2 VUs  0m19.0s/1m0s
+
+running (0m20.0s), 3/3 VUs, 13 complete and 0 interrupted iterations
+login     [  33% ] 1 VUs  0m20.0s/1m0s
+pollers   [  33% ] 2 VUs  0m20.0s/1m0s
+
+running (0m21.0s), 3/3 VUs, 13 complete and 0 interrupted iterations
+login     [  35% ] 1 VUs  0m21.0s/1m0s
+pollers   [  35% ] 2 VUs  0m21.0s/1m0s
+
+running (0m22.0s), 3/3 VUs, 15 complete and 0 interrupted iterations
+login     [  37% ] 1 VUs  0m22.0s/1m0s
+pollers   [  37% ] 2 VUs  0m22.0s/1m0s
+
+running (0m23.0s), 3/3 VUs, 15 complete and 0 interrupted iterations
+login     [  38% ] 1 VUs  0m23.0s/1m0s
+pollers   [  38% ] 2 VUs  0m23.0s/1m0s
+
+running (0m24.0s), 3/3 VUs, 15 complete and 0 interrupted iterations
+login     [  40% ] 1 VUs  0m24.0s/1m0s
+pollers   [  40% ] 2 VUs  0m24.0s/1m0s
+
+running (0m25.0s), 3/3 VUs, 17 complete and 0 interrupted iterations
+login     [  42% ] 1 VUs  0m25.0s/1m0s
+pollers   [  42% ] 2 VUs  0m25.0s/1m0s
+
+running (0m26.0s), 3/3 VUs, 17 complete and 0 interrupted iterations
+login     [  43% ] 1 VUs  0m26.0s/1m0s
+pollers   [  43% ] 2 VUs  0m26.0s/1m0s
+
+running (0m27.0s), 3/3 VUs, 17 complete and 0 interrupted iterations
+login     [  45% ] 1 VUs  0m27.0s/1m0s
+pollers   [  45% ] 2 VUs  0m27.0s/1m0s
+
+running (0m28.0s), 3/3 VUs, 19 complete and 0 interrupted iterations
+login     [  47% ] 1 VUs  0m28.0s/1m0s
+pollers   [  47% ] 2 VUs  0m28.0s/1m0s
+
+running (0m29.0s), 3/3 VUs, 19 complete and 0 interrupted iterations
+login     [  48% ] 1 VUs  0m29.0s/1m0s
+pollers   [  48% ] 2 VUs  0m29.0s/1m0s
+
+running (0m30.0s), 3/3 VUs, 19 complete and 0 interrupted iterations
+login     [  50% ] 1 VUs  0m30.0s/1m0s
+pollers   [  50% ] 2 VUs  0m30.0s/1m0s
+
+running (0m31.0s), 3/3 VUs, 22 complete and 0 interrupted iterations
+login     [  52% ] 1 VUs  0m31.0s/1m0s
+pollers   [  52% ] 2 VUs  0m31.0s/1m0s
+
+running (0m32.0s), 3/3 VUs, 22 complete and 0 interrupted iterations
+login     [  53% ] 1 VUs  0m32.0s/1m0s
+pollers   [  53% ] 2 VUs  0m32.0s/1m0s
+
+running (0m33.0s), 3/3 VUs, 22 complete and 0 interrupted iterations
+login     [  55% ] 1 VUs  0m33.0s/1m0s
+pollers   [  55% ] 2 VUs  0m33.0s/1m0s
+
+running (0m34.0s), 3/3 VUs, 24 complete and 0 interrupted iterations
+login     [  57% ] 1 VUs  0m34.0s/1m0s
+pollers   [  57% ] 2 VUs  0m34.0s/1m0s
+
+running (0m35.0s), 3/3 VUs, 24 complete and 0 interrupted iterations
+login     [  58% ] 1 VUs  0m35.0s/1m0s
+pollers   [  58% ] 2 VUs  0m35.0s/1m0s
+
+running (0m36.0s), 3/3 VUs, 24 complete and 0 interrupted iterations
+login     [  60% ] 1 VUs  0m36.0s/1m0s
+pollers   [  60% ] 2 VUs  0m36.0s/1m0s
+
+running (0m37.0s), 3/3 VUs, 26 complete and 0 interrupted iterations
+login     [  62% ] 1 VUs  0m37.0s/1m0s
+pollers   [  62% ] 2 VUs  0m37.0s/1m0s
+
+running (0m38.0s), 3/3 VUs, 26 complete and 0 interrupted iterations
+login     [  63% ] 1 VUs  0m38.0s/1m0s
+pollers   [  63% ] 2 VUs  0m38.0s/1m0s
+
+running (0m39.0s), 3/3 VUs, 26 complete and 0 interrupted iterations
+login     [  65% ] 1 VUs  0m39.0s/1m0s
+pollers   [  65% ] 2 VUs  0m39.0s/1m0s
+
+running (0m40.0s), 3/3 VUs, 28 complete and 0 interrupted iterations
+login     [  67% ] 1 VUs  0m40.0s/1m0s
+pollers   [  67% ] 2 VUs  0m40.0s/1m0s
+
+running (0m41.0s), 3/3 VUs, 28 complete and 0 interrupted iterations
+login     [  68% ] 1 VUs  0m41.0s/1m0s
+pollers   [  68% ] 2 VUs  0m41.0s/1m0s
+
+running (0m42.0s), 3/3 VUs, 28 complete and 0 interrupted iterations
+login     [  70% ] 1 VUs  0m42.0s/1m0s
+pollers   [  70% ] 2 VUs  0m42.0s/1m0s
+
+running (0m43.0s), 3/3 VUs, 30 complete and 0 interrupted iterations
+login     [  72% ] 1 VUs  0m43.0s/1m0s
+pollers   [  72% ] 2 VUs  0m43.0s/1m0s
+
+running (0m44.0s), 3/3 VUs, 30 complete and 0 interrupted iterations
+login     [  73% ] 1 VUs  0m44.0s/1m0s
+pollers   [  73% ] 2 VUs  0m44.0s/1m0s
+
+running (0m45.0s), 3/3 VUs, 30 complete and 0 interrupted iterations
+login     [  75% ] 1 VUs  0m45.0s/1m0s
+pollers   [  75% ] 2 VUs  0m45.0s/1m0s
+
+running (0m46.0s), 3/3 VUs, 33 complete and 0 interrupted iterations
+login     [  77% ] 1 VUs  0m46.0s/1m0s
+pollers   [  77% ] 2 VUs  0m46.0s/1m0s
+
+running (0m47.0s), 3/3 VUs, 33 complete and 0 interrupted iterations
+login     [  78% ] 1 VUs  0m47.0s/1m0s
+pollers   [  78% ] 2 VUs  0m47.0s/1m0s
+
+running (0m48.0s), 3/3 VUs, 33 complete and 0 interrupted iterations
+login     [  80% ] 1 VUs  0m48.0s/1m0s
+pollers   [  80% ] 2 VUs  0m48.0s/1m0s
+
+running (0m49.0s), 3/3 VUs, 35 complete and 0 interrupted iterations
+login     [  82% ] 1 VUs  0m49.0s/1m0s
+pollers   [  82% ] 2 VUs  0m49.0s/1m0s
+
+running (0m50.0s), 3/3 VUs, 35 complete and 0 interrupted iterations
+login     [  83% ] 1 VUs  0m50.0s/1m0s
+pollers   [  83% ] 2 VUs  0m50.0s/1m0s
+
+running (0m51.0s), 3/3 VUs, 35 complete and 0 interrupted iterations
+login     [  85% ] 1 VUs  0m51.0s/1m0s
+pollers   [  85% ] 2 VUs  0m51.0s/1m0s
+
+running (0m52.0s), 3/3 VUs, 37 complete and 0 interrupted iterations
+login     [  87% ] 1 VUs  0m52.0s/1m0s
+pollers   [  87% ] 2 VUs  0m52.0s/1m0s
+
+running (0m53.0s), 3/3 VUs, 37 complete and 0 interrupted iterations
+login     [  88% ] 1 VUs  0m53.0s/1m0s
+pollers   [  88% ] 2 VUs  0m53.0s/1m0s
+
+running (0m54.0s), 3/3 VUs, 37 complete and 0 interrupted iterations
+login     [  90% ] 1 VUs  0m54.0s/1m0s
+pollers   [  90% ] 2 VUs  0m54.0s/1m0s
+
+running (0m55.0s), 3/3 VUs, 39 complete and 0 interrupted iterations
+login     [  92% ] 1 VUs  0m55.0s/1m0s
+pollers   [  92% ] 2 VUs  0m55.0s/1m0s
+
+running (0m56.0s), 3/3 VUs, 39 complete and 0 interrupted iterations
+login     [  93% ] 1 VUs  0m56.0s/1m0s
+pollers   [  93% ] 2 VUs  0m56.0s/1m0s
+
+running (0m57.0s), 3/3 VUs, 39 complete and 0 interrupted iterations
+login     [  95% ] 1 VUs  0m57.0s/1m0s
+pollers   [  95% ] 2 VUs  0m57.0s/1m0s
+
+running (0m58.0s), 3/3 VUs, 41 complete and 0 interrupted iterations
+login     [  97% ] 1 VUs  0m58.0s/1m0s
+pollers   [  97% ] 2 VUs  0m58.0s/1m0s
+
+running (0m59.0s), 3/3 VUs, 41 complete and 0 interrupted iterations
+login     [  98% ] 1 VUs  0m59.0s/1m0s
+pollers   [  98% ] 2 VUs  0m59.0s/1m0s
+
+running (1m00.0s), 3/3 VUs, 41 complete and 0 interrupted iterations
+login     [ 100% ] 1 VUs  1m00.0s/1m0s
+pollers   [ 100% ] 2 VUs  1m00.0s/1m0s
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate<0.05' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    CUSTOM
+    p82_login_ok...................: 4     0.066557/s
+    p82_qr_status_ok...............: 40    0.665565/s
+
+    HTTP
+    http_req_duration..............: avg=4.89ms min=1.99ms med=3ms max=26.96ms p(90)=5.54ms p(95)=22.45ms p(99)=25.66ms
+      { expected_response:true }...: avg=4.89ms min=1.99ms med=3ms max=26.96ms p(90)=5.54ms p(95)=22.45ms p(99)=25.66ms
+    http_req_failed................: 0.00% 0 out of 44
+    http_reqs......................: 44    0.732122/s
+
+    EXECUTION
+    iteration_duration.............: avg=4.09s  min=3s     med=3s  max=15.02s  p(90)=3s     p(95)=15.02s  p(99)=15.02s 
+    iterations.....................: 44    0.732122/s
+    vus............................: 3     min=3       max=3
+    vus_max........................: 3     min=3       max=3
+
+    NETWORK
+    data_received..................: 43 kB 712 B/s
+    data_sent......................: 12 kB 198 B/s
+
+
+
+
+running (1m00.1s), 0/3 VUs, 44 complete and 0 interrupted iterations
+login   ✓ [ 100% ] 1 VUs  1m0s
+pollers ✓ [ 100% ] 2 VUs  1m0s

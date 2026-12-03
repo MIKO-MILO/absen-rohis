@@ -1,0 +1,21 @@
+{
+  "vus": 25,
+  "totalRequests": 1019,
+  "rpsStudents": 16.16203132949932,
+  "rpsPollLogin": 0.7321219168218354,
+  "rpsCombined": 8.49,
+  "avgDurationMs": 5.6,
+  "p50Students": 2.5049,
+  "p90Students": 14.97676000000001,
+  "p95Students": 25.12654,
+  "p99Students": 42.164888,
+  "p95PollLogin": 22.451225,
+  "p99PollLogin": 25.663127,
+  "scansOk": 25,
+  "todayConfirmed": 475,
+  "sessionOk": 475,
+  "pollOk": 40,
+  "loginOk": 4,
+  "failedStudentsPct": null,
+  "failedPollLoginPct": null
+}

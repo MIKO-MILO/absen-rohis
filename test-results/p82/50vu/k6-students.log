@@ -1,0 +1,241 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: C:\PROJECT ROHIS\absen-rohis\scripts\k6-p82-students.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 1m30s max duration (incl. graceful stop):
+              * students: 50 looping VUs for 1m0s (exec: studentFlow, gracefulStop: 30s)
+
+
+running (0m01.0s), 50/50 VUs, 0 complete and 0 interrupted iterations
+students   [   2% ] 50 VUs  0m01.0s/1m0s
+
+running (0m02.0s), 50/50 VUs, 0 complete and 0 interrupted iterations
+students   [   3% ] 50 VUs  0m02.0s/1m0s
+
+running (0m03.0s), 50/50 VUs, 0 complete and 0 interrupted iterations
+students   [   5% ] 50 VUs  0m03.0s/1m0s
+
+running (0m04.0s), 50/50 VUs, 50 complete and 0 interrupted iterations
+students   [   7% ] 50 VUs  0m04.0s/1m0s
+
+running (0m05.0s), 50/50 VUs, 50 complete and 0 interrupted iterations
+students   [   8% ] 50 VUs  0m05.0s/1m0s
+
+running (0m06.0s), 50/50 VUs, 50 complete and 0 interrupted iterations
+students   [  10% ] 50 VUs  0m06.0s/1m0s
+
+running (0m07.0s), 50/50 VUs, 100 complete and 0 interrupted iterations
+students   [  12% ] 50 VUs  0m07.0s/1m0s
+
+running (0m08.0s), 50/50 VUs, 100 complete and 0 interrupted iterations
+students   [  13% ] 50 VUs  0m08.0s/1m0s
+
+running (0m09.0s), 50/50 VUs, 100 complete and 0 interrupted iterations
+students   [  15% ] 50 VUs  0m09.0s/1m0s
+
+running (0m10.0s), 50/50 VUs, 150 complete and 0 interrupted iterations
+students   [  17% ] 50 VUs  0m10.0s/1m0s
+
+running (0m11.0s), 50/50 VUs, 150 complete and 0 interrupted iterations
+students   [  18% ] 50 VUs  0m11.0s/1m0s
+
+running (0m12.0s), 50/50 VUs, 150 complete and 0 interrupted iterations
+students   [  20% ] 50 VUs  0m12.0s/1m0s
+
+running (0m13.0s), 50/50 VUs, 200 complete and 0 interrupted iterations
+students   [  22% ] 50 VUs  0m13.0s/1m0s
+
+running (0m14.0s), 50/50 VUs, 200 complete and 0 interrupted iterations
+students   [  23% ] 50 VUs  0m14.0s/1m0s
+
+running (0m15.0s), 50/50 VUs, 200 complete and 0 interrupted iterations
+students   [  25% ] 50 VUs  0m15.0s/1m0s
+
+running (0m16.0s), 50/50 VUs, 250 complete and 0 interrupted iterations
+students   [  27% ] 50 VUs  0m16.0s/1m0s
+
+running (0m17.0s), 50/50 VUs, 250 complete and 0 interrupted iterations
+students   [  28% ] 50 VUs  0m17.0s/1m0s
+
+running (0m18.0s), 50/50 VUs, 250 complete and 0 interrupted iterations
+students   [  30% ] 50 VUs  0m18.0s/1m0s
+
+running (0m19.0s), 50/50 VUs, 300 complete and 0 interrupted iterations
+students   [  32% ] 50 VUs  0m19.0s/1m0s
+
+running (0m20.0s), 50/50 VUs, 300 complete and 0 interrupted iterations
+students   [  33% ] 50 VUs  0m20.0s/1m0s
+
+running (0m21.0s), 50/50 VUs, 300 complete and 0 interrupted iterations
+students   [  35% ] 50 VUs  0m21.0s/1m0s
+
+running (0m22.0s), 50/50 VUs, 350 complete and 0 interrupted iterations
+students   [  37% ] 50 VUs  0m22.0s/1m0s
+
+running (0m23.0s), 50/50 VUs, 350 complete and 0 interrupted iterations
+students   [  38% ] 50 VUs  0m23.0s/1m0s
+
+running (0m24.0s), 50/50 VUs, 350 complete and 0 interrupted iterations
+students   [  40% ] 50 VUs  0m24.0s/1m0s
+
+running (0m25.0s), 50/50 VUs, 400 complete and 0 interrupted iterations
+students   [  42% ] 50 VUs  0m25.0s/1m0s
+
+running (0m26.0s), 50/50 VUs, 400 complete and 0 interrupted iterations
+students   [  43% ] 50 VUs  0m26.0s/1m0s
+
+running (0m27.0s), 50/50 VUs, 400 complete and 0 interrupted iterations
+students   [  45% ] 50 VUs  0m27.0s/1m0s
+
+running (0m28.0s), 50/50 VUs, 450 complete and 0 interrupted iterations
+students   [  47% ] 50 VUs  0m28.0s/1m0s
+
+running (0m29.0s), 50/50 VUs, 450 complete and 0 interrupted iterations
+students   [  48% ] 50 VUs  0m29.0s/1m0s
+
+running (0m30.0s), 50/50 VUs, 450 complete and 0 interrupted iterations
+students   [  50% ] 50 VUs  0m30.0s/1m0s
+
+running (0m31.0s), 50/50 VUs, 500 complete and 0 interrupted iterations
+students   [  52% ] 50 VUs  0m31.0s/1m0s
+
+running (0m32.0s), 50/50 VUs, 500 complete and 0 interrupted iterations
+students   [  53% ] 50 VUs  0m32.0s/1m0s
+
+running (0m33.0s), 50/50 VUs, 500 complete and 0 interrupted iterations
+students   [  55% ] 50 VUs  0m33.0s/1m0s
+
+running (0m34.0s), 50/50 VUs, 550 complete and 0 interrupted iterations
+students   [  57% ] 50 VUs  0m34.0s/1m0s
+
+running (0m35.0s), 50/50 VUs, 550 complete and 0 interrupted iterations
+students   [  58% ] 50 VUs  0m35.0s/1m0s
+
+running (0m36.0s), 50/50 VUs, 550 complete and 0 interrupted iterations
+students   [  60% ] 50 VUs  0m36.0s/1m0s
+
+running (0m37.0s), 50/50 VUs, 600 complete and 0 interrupted iterations
+students   [  62% ] 50 VUs  0m37.0s/1m0s
+
+running (0m38.0s), 50/50 VUs, 600 complete and 0 interrupted iterations
+students   [  63% ] 50 VUs  0m38.0s/1m0s
+
+running (0m39.0s), 50/50 VUs, 600 complete and 0 interrupted iterations
+students   [  65% ] 50 VUs  0m39.0s/1m0s
+
+running (0m40.0s), 50/50 VUs, 650 complete and 0 interrupted iterations
+students   [  67% ] 50 VUs  0m40.0s/1m0s
+
+running (0m41.0s), 50/50 VUs, 650 complete and 0 interrupted iterations
+students   [  68% ] 50 VUs  0m41.0s/1m0s
+
+running (0m42.0s), 50/50 VUs, 650 complete and 0 interrupted iterations
+students   [  70% ] 50 VUs  0m42.0s/1m0s
+
+running (0m43.0s), 50/50 VUs, 700 complete and 0 interrupted iterations
+students   [  72% ] 50 VUs  0m43.0s/1m0s
+
+running (0m44.0s), 50/50 VUs, 700 complete and 0 interrupted iterations
+students   [  73% ] 50 VUs  0m44.0s/1m0s
+
+running (0m45.0s), 50/50 VUs, 700 complete and 0 interrupted iterations
+students   [  75% ] 50 VUs  0m45.0s/1m0s
+
+running (0m46.0s), 50/50 VUs, 750 complete and 0 interrupted iterations
+students   [  77% ] 50 VUs  0m46.0s/1m0s
+
+running (0m47.0s), 50/50 VUs, 750 complete and 0 interrupted iterations
+students   [  78% ] 50 VUs  0m47.0s/1m0s
+
+running (0m48.0s), 50/50 VUs, 750 complete and 0 interrupted iterations
+students   [  80% ] 50 VUs  0m48.0s/1m0s
+
+running (0m49.0s), 50/50 VUs, 800 complete and 0 interrupted iterations
+students   [  82% ] 50 VUs  0m49.0s/1m0s
+
+running (0m50.0s), 50/50 VUs, 800 complete and 0 interrupted iterations
+students   [  83% ] 50 VUs  0m50.0s/1m0s
+
+running (0m51.0s), 50/50 VUs, 800 complete and 0 interrupted iterations
+students   [  85% ] 50 VUs  0m51.0s/1m0s
+
+running (0m52.0s), 50/50 VUs, 850 complete and 0 interrupted iterations
+students   [  87% ] 50 VUs  0m52.0s/1m0s
+
+running (0m53.0s), 50/50 VUs, 850 complete and 0 interrupted iterations
+students   [  88% ] 50 VUs  0m53.0s/1m0s
+
+running (0m54.0s), 50/50 VUs, 850 complete and 0 interrupted iterations
+students   [  90% ] 50 VUs  0m54.0s/1m0s
+
+running (0m55.0s), 50/50 VUs, 900 complete and 0 interrupted iterations
+students   [  92% ] 50 VUs  0m55.0s/1m0s
+
+running (0m56.0s), 50/50 VUs, 900 complete and 0 interrupted iterations
+students   [  93% ] 50 VUs  0m56.0s/1m0s
+
+running (0m57.0s), 50/50 VUs, 900 complete and 0 interrupted iterations
+students   [  95% ] 50 VUs  0m57.0s/1m0s
+
+running (0m58.0s), 50/50 VUs, 950 complete and 0 interrupted iterations
+students   [  97% ] 50 VUs  0m58.0s/1m0s
+
+running (0m59.0s), 50/50 VUs, 950 complete and 0 interrupted iterations
+students   [  98% ] 50 VUs  0m59.0s/1m0s
+
+running (1m00.0s), 50/50 VUs, 950 complete and 0 interrupted iterations
+students   [ 100% ] 50 VUs  1m00.0s/1m0s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<2000' p(95)=39.48ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 950     15.713236/s
+    checks_succeeded...: 100.00% 950 out of 950
+    checks_failed......: 0.00%   0 out of 950
+
+    ✓ session 200
+
+    CUSTOM
+    p82_scan_latency.................: avg=80.440576 min=59.9933 med=81.5209 max=103.0227 p(90)=96.0252 p(95)=96.796955 p(99)=102.777063
+    p82_scans_ok.....................: 50     0.827012/s
+    p82_session_ok...................: 950    15.713236/s
+    p82_today_confirmed_after_scan...: 950    15.713236/s
+
+    HTTP
+    http_req_duration................: avg=7.86ms    min=0s      med=2.31ms  max=103.02ms p(90)=23ms    p(95)=39.48ms   p(99)=86.1ms    
+      { expected_response:true }.....: avg=7.86ms    min=0s      med=2.31ms  max=103.02ms p(90)=23ms    p(95)=39.48ms   p(99)=86.1ms    
+    http_req_failed..................: 0.00%  0 out of 1950
+    http_reqs........................: 1950   32.253484/s
+
+    EXECUTION
+    iteration_duration...............: avg=3.01s     min=3s      med=3s      max=3.1s     p(90)=3.05s   p(95)=3.07s     p(99)=3.09s     
+    iterations.......................: 1000   16.540248/s
+    vus..............................: 50     min=50        max=50
+    vus_max..........................: 50     min=50        max=50
+
+    NETWORK
+    data_received....................: 1.6 MB 27 kB/s
+    data_sent........................: 542 kB 9.0 kB/s
+
+
+
+
+running (1m00.5s), 00/50 VUs, 1000 complete and 0 interrupted iterations
+students ✓ [ 100% ] 50 VUs  1m0s

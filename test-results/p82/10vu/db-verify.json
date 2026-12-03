@@ -1,0 +1,11 @@
+{
+  "vus": 10,
+  "absensiCount": 10,
+  "usersWithAbsensi": 10,
+  "duplicateRows": 0,
+  "consumedTokens": 10,
+  "pollTokenStillActive": true,
+  "statusBreakdown": {
+    "hadir": 10
+  }
+}
