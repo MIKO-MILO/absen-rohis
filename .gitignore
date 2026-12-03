@@ -42,3 +42,5 @@ next-env.d.ts
 
 test-results/p82/pairs-*.json
 test-results/p82/race-pair.json
+test-results/p61-state.json
+test-results/p61-pairs/
