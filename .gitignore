@@ -39,3 +39,6 @@ p61-staging-server.*.log
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+test-results/p82/pairs-*.json
+test-results/p82/race-pair.json
