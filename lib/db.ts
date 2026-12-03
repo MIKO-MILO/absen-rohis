@@ -173,14 +173,92 @@ export async function queryOne<T = Record<string, unknown>>(
 }
 
 /**
+ * P8/T3 — Error khusus: koneksi tidak diperoleh dalam batas waktu.
+ * Dibedakan dari error MySQL lain agar caller dapat memetakan ke 503
+ * (server sibuk) tanpa membingungkannya dengan error koneksi/SQL.
+ */
+export class PoolAcquireTimeoutError extends Error {
+  readonly timeoutMs: number
+  constructor(timeoutMs: number) {
+    super(
+      `[DB] Gagal memperoleh koneksi dari pool dalam ${timeoutMs}ms (pool penuh / DB tidak merespons).`
+    )
+    this.name = "PoolAcquireTimeoutError"
+    this.timeoutMs = timeoutMs
+  }
+}
+
+/** Batas waktu menunggu koneksi dari pool (default 10 detik). */
+export function resolveAcquireTimeoutMs(
+  env: NodeJS.ProcessEnv = process.env
+): number {
+  const v = parseInt(env.MYSQL_ACQUIRE_TIMEOUT_MS ?? "10000", 10)
+  return Number.isFinite(v) && v > 0 ? v : 10000
+}
+
+/**
+ * P8/T3 — Ambil koneksi dari pool DENGAN batas waktu.
+ *
+ * mysql2 tidak menyediakan acquire timeout (queue `waitForConnections` bisa
+ * menunggu tanpa batas). Race dilakukan terhadap timer; bila timeout menang,
+ * koneksi yang datang terlambat DI-DESTROY (bukan release) agar:
+ *  - tidak pernah dikembalikan dua kali (leak),
+ *  - dihapus dari `_allConnections` sehingga pool membuat yang baru.
+ *
+ * `destroy()` pada koneksi yang belum pernah dipakai aman: mysql2 menutup
+ * socket dan membuang objek dari pool.
+ */
+export async function acquireConnectionWithTimeout(
+  pool: Pick<mysql.Pool, "getConnection">,
+  timeoutMs: number
+): Promise<mysql.PoolConnection> {
+  const pending = pool.getConnection()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new PoolAcquireTimeoutError(timeoutMs)),
+      timeoutMs
+    )
+  })
+
+  try {
+    return await Promise.race([pending, timeoutPromise])
+  } catch (err) {
+    // Koneksi bisa SUDAH diperoleh sesaat setelah timeout → pastikan
+    // tidak bocor: destroy dan biarkan pool menggantinya.
+    pending.then(
+      (conn) => {
+        try {
+          conn.destroy()
+        } catch {
+          /* koneksi mungkin sudah mati — abaikan */
+        }
+      },
+      () => {
+        /* getConnection sendiri gagal — tidak ada yang perlu dibersihkan */
+      }
+    )
+    throw err
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+/**
  * Jalankan beberapa query dalam satu transaksi MySQL pada SATU koneksi.
  * BEGIN → fn(conn) → COMMIT; jika fn melempar error → ROLLBACK.
  * Koneksi selalu dilepas (release) melalui finally.
+ *
+ * P8/T3: dipisah sebagai `runTransactionOnPool` (menerima pool apa pun)
+ * agar dapat diuji unit tanpa MySQL nyata; `withTransaction` hanyalah
+ * wrapper yang memakai pool aplikasi.
  */
-export async function withTransaction<T>(
+export async function runTransactionOnPool<T>(
+  pool: Pick<mysql.Pool, "getConnection">,
+  acquireTimeoutMs: number,
   fn: (conn: mysql.PoolConnection) => Promise<T>
 ): Promise<T> {
-  const conn = await getPool().getConnection()
+  const conn = await acquireConnectionWithTimeout(pool, acquireTimeoutMs)
   try {
     await conn.beginTransaction()
     const result = await fn(conn)
@@ -196,6 +274,16 @@ export async function withTransaction<T>(
   } finally {
     conn.release()
   }
+}
+
+export async function withTransaction<T>(
+  fn: (conn: mysql.PoolConnection) => Promise<T>
+): Promise<T> {
+  return runTransactionOnPool(
+    getPool(),
+    resolveAcquireTimeoutMs(),
+    fn
+  )
 }
 
 /** Escape identifier (nama tabel / kolom). Minimal escaping, hanya izinkan [a-zA-Z0-9_]. */

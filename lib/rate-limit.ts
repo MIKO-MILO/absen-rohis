@@ -1,5 +1,4 @@
-import { NextResponse } from "next/server"
-import mysql from "mysql2/promise"
+﻿import { NextResponse } from "next/server"
 import { getPool } from "./db"
 import { COST_SAFETY } from "./cost-safety"
 
@@ -21,45 +20,12 @@ interface RateLimitResult {
   resetAt: Date
 }
 
-// State inisialisasi tabel rate limit (singleton per server instance)
-const globalForRateLimit = global as unknown as {
-  rateLimitInitialized: boolean | undefined
-}
-
-/**
- * Pastikan tabel rate_limit_buckets ada.
- */
-async function ensureRateLimitTable(pool: mysql.Pool) {
-  if (globalForRateLimit.rateLimitInitialized) return
-
-  try {
-    // Pastikan tabel ada
-    await pool.execute(
-      `CREATE TABLE IF NOT EXISTS \`rate_limit_buckets\` (
-        \`key\`        VARCHAR(255) NOT NULL PRIMARY KEY,
-        \`count\`      INT UNSIGNED NOT NULL DEFAULT 1,
-        \`window_start\` BIGINT UNSIGNED NOT NULL
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
-    )
-
-    // Cek kolom window_start (MySQL < 8.0 support)
-    const [cols] = await pool.execute(
-      `SELECT COLUMN_NAME FROM information_schema.COLUMNS 
-       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'rate_limit_buckets' 
-       AND COLUMN_NAME = 'window_start' LIMIT 1`
-    )
-    if ((cols as unknown[]).length === 0) {
-      await pool.execute(
-        `ALTER TABLE \`rate_limit_buckets\` ADD COLUMN \`window_start\` BIGINT UNSIGNED NOT NULL DEFAULT 0`
-      )
-    }
-
-    globalForRateLimit.rateLimitInitialized = true
-  } catch (err) {
-    console.error("[RATE LIMIT] Gagal inisialisasi tabel:", err)
-    // Jangan set initialized=true agar bisa coba lagi next time
-  }
-}
+// P8/T7 - Pembuatan tabel DIPINDAH ke database/migration_p8_rate_limit_buckets.sql.
+// Aplikasi TIDAK menjalankan DDL otomatis di runtime. Jalankan migration manual:
+// staging dulu, lalu production dengan persetujuan eksplisit.
+// Jika tabel belum ada: checkRateLimit() gagal (ER_NO_SUCH_TABLE) dan mengikuti
+// kebijakan per scope - login/sensitive/qr-generate: fail-closed (tolak);
+// auth/public: fail-open (aplikasi tetap hidup, dibatasi rate limit in-memory).
 
 /**
  * Rate limit berbasis tabel `rate_limit_buckets` di MySQL.
@@ -76,9 +42,6 @@ export async function checkRateLimit(
 
   try {
     const pool = getPool()
-
-    // Inisialisasi tabel (hanya sekali)
-    await ensureRateLimitTable(pool)
 
     // Atomic upsert: reset counter jika window sudah lewat, otherwise increment
     await pool.execute(
@@ -203,7 +166,7 @@ export async function checkRateLimitPreset(input: RateLimitPresetInput) {
   })
 }
 
-// ─── High-concurrency In-Memory Rate Limiter (0 DB queries) ──────────────────
+// â”€â”€â”€ High-concurrency In-Memory Rate Limiter (0 DB queries) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Cocok untuk endpoint trafik tinggi yang sudah terautentikasi (scope: auth / qr-scan)
 // agar tidak memicu row-lock contention di MySQL dan tidak memblokir NAT IP sekolah.
 interface MemoryBucket {
