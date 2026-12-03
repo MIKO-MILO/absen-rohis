@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { hashPassword, isHashedPassword } from "@/lib/password"
 import { createClient } from "@/lib/supabaseServer"
 import { requireAdminSession, requireRole } from "@/lib/auth-server"
 import type { Database } from "@/lib/supabase-types"
@@ -6,10 +7,11 @@ import { withRequestMetrics } from "@/lib/request-metrics"
 import { safePagination, COST_SAFETY } from "@/lib/cost-safety"
 import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
+import { handleRouteError, handleAuthError, jsonError } from "@/lib/api-errors"
 
 type PanitiaRow = Database["public"]["Tables"]["panitia"]["Row"]
 
-const PUBLIC_PANITIA_COLUMNS = `id, nama, divisi, jenis_kelamin, email, password`
+const PUBLIC_PANITIA_COLUMNS = `id, nama, divisi, jenis_kelamin, email`
 const HARD_LIST_LIMIT = 2000
 
 export const GET = withRequestMetrics(async function GET(req: NextRequest) {
@@ -65,17 +67,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
     if (error) throw error
     return NextResponse.json((data ?? []) as unknown as PanitiaRow[])
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("[api/panitia GET]", error)
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/panitia GET]", error)
   }
 })
 
@@ -107,14 +99,27 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       ]
     }
 
+    const hashedPanitia = await Promise.all(
+      panitia.map(async (p) => {
+        if (typeof p.password === "string" && p.password.length > 0 && !isHashedPassword(p.password)) {
+          return { ...p, password: await hashPassword(p.password) }
+        }
+        return p
+      })
+    )
+
     const supabase = await createClient()
     const { data, error } = await supabase
       .from("panitia")
-      .insert(panitia)
+      .insert(hashedPanitia)
       .select(PUBLIC_PANITIA_COLUMNS)
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/panitia POST] Insert error:", error)
+      return NextResponse.json(
+        { error: "Gagal menambahkan data panitia" },
+        { status: 500 }
+      )
     }
 
     for (const item of data ?? []) {
@@ -130,13 +135,9 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
 
     return NextResponse.json(data)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
+    const authErr = handleAuthError(error)
+    if (authErr) return authErr
     console.error("[api/panitia POST]", error)
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 })
+    return jsonError(400, "Invalid request")
   }
 })

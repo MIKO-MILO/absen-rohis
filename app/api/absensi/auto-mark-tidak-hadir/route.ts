@@ -16,16 +16,7 @@ import {
   withSlowQuerySampling,
 } from "@/lib/cost-guard"
 import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
-
-// Konversi Date ke string tanggal YYYY-MM-DD dalam WIB (UTC+7).
-// JANGAN pakai toISOString() karena mengembalikan UTC (bisa bergeser sehari).
-function toWIBLocalDateString(d: Date): string {
-  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000)
-  const yyyy = wib.getUTCFullYear()
-  const mm = String(wib.getUTCMonth() + 1).padStart(2, "0")
-  const dd = String(wib.getUTCDate()).padStart(2, "0")
-  return `${yyyy}-${mm}-${dd}`
-}
+import { toWIBLocalDateString } from "@/lib/qr-time"
 
 // Hari dalam minggu dalam WIB (0 = Minggu, 5 = Jumat).
 function getWIBDay(d: Date): number {

@@ -179,12 +179,13 @@ export default function DataSiswaPage() {
   // ── Filter ──────────────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
     const filteredData = data.filter((s) => {
+      const q = search.toLowerCase()
       const matchSearch =
-        !search ||
-        s.nama.toLowerCase().includes(search.toLowerCase()) ||
-        String(s.nis).includes(search) ||
-        s.kelas.toLowerCase().includes(search.toLowerCase()) ||
-        s.email.toLowerCase().includes(search.toLowerCase())
+        !q ||
+        (s.nama ?? "").toLowerCase().includes(q) ||
+        String(s.nis ?? "").toLowerCase().includes(q) ||
+        (s.kelas ?? "").toLowerCase().includes(q) ||
+        (s.email ?? "").toLowerCase().includes(q)
       const matchKelas = !filterKelas || s.kelas === filterKelas
       const matchJK = !filterJK || s.jenis_kelamin === filterJK
       return matchSearch && matchKelas && matchJK

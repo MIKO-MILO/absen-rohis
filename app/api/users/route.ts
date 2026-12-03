@@ -9,6 +9,8 @@ import { withRequestMetrics } from "@/lib/request-metrics"
 import { safePagination, COST_SAFETY } from "@/lib/cost-safety"
 import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
+import { hashPassword, isHashedPassword } from "@/lib/password"
+import { handleRouteError } from "@/lib/api-errors"
 
 type UserRow = Database["public"]["Tables"]["users"]["Row"]
 
@@ -80,17 +82,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
     if (error) throw error
     return NextResponse.json((data ?? []) as unknown as UserRow[])
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("[api/users GET]", error)
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/users GET]", error)
   }
 })
 
@@ -119,14 +111,27 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       users = [body as Partial<Database["public"]["Tables"]["users"]["Insert"]>]
     }
 
+    const hashedUsers = await Promise.all(
+      users.map(async (u) => {
+        if (typeof u.password === "string" && u.password.length > 0 && !isHashedPassword(u.password)) {
+          return { ...u, password: await hashPassword(u.password) }
+        }
+        return u
+      })
+    )
+
     const supabase = await createClient()
     const { data, error } = await supabase
       .from("users")
-      .insert(users)
+      .insert(hashedUsers)
       .select(PUBLIC_USER_COLUMNS)
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/users POST] Insert error:", error)
+      return NextResponse.json(
+        { error: "Gagal menambahkan data siswa" },
+        { status: 500 }
+      )
     }
 
     for (const item of data ?? []) {
@@ -146,13 +151,6 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
 
     return NextResponse.json(data)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("[api/users POST]", error)
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 })
+    return handleRouteError("[api/users POST]", error)
   }
 })

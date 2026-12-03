@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server"
 import { createClient } from "@/lib/supabaseServer"
 import { requireSuperadminSession } from "@/lib/auth-server"
+import { emergencyModeResponseIfActive } from "@/lib/cost-guard"
 
 interface AlertRule {
   id: string
@@ -43,6 +44,8 @@ const STATIC_RULES: AlertRule[] = [
 ]
 
 export async function GET(req: NextRequest) {
+  const emergencyResp = emergencyModeResponseIfActive(req)
+  if (emergencyResp) return emergencyResp
   try {
     await requireSuperadminSession()
     const supabase = await createClient()
@@ -53,7 +56,14 @@ export async function GET(req: NextRequest) {
     const now = new Date()
     let startDate: Date
     if (range === "today") {
-      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0)
+      startDate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        0,
+        0,
+        0
+      )
     } else if (range === "7d") {
       startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
     } else {
@@ -94,7 +104,13 @@ export async function GET(req: NextRequest) {
 
     const activeAlerts: TriggeredAlert[] = []
 
-    type AlertMetricRow = { endpoint: string; method: string; total_requests: number; error_rate: number; avg_response_time: number }
+    type AlertMetricRow = {
+      endpoint: string
+      method: string
+      total_requests: number
+      error_rate: number
+      avg_response_time: number
+    }
     const alertRows = (dbRows ?? []) as unknown as AlertMetricRow[]
 
     for (const r of alertRows) {
@@ -125,7 +141,7 @@ export async function GET(req: NextRequest) {
               a.endpoint === r.endpoint &&
               a.method === r.method &&
               a.metric === rule.metric &&
-              a.severity === "CRITICAL",
+              a.severity === "CRITICAL"
           )
           if (rule.severity === "WARNING" && isRedundant) continue
 
@@ -170,9 +186,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         error: "Gagal mengambil alerts data",
-        details: error instanceof Error ? error.message : String(error),
       },
-      { status: 500 },
+      { status: 500 }
     )
   }
 }

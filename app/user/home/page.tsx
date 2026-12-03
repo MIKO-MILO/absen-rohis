@@ -349,9 +349,6 @@ export default function UserHomePage() {
 
       try {
         const session: UserSession & { role?: string } = JSON.parse(sessionStr)
-        console.log("[USER HOME] Parsed session:", session)
-        console.log("[USER HOME] session.kelas:", session.kelas)
-        console.log("[USER HOME] session.role:", session.role)
 
         const isAdminUser =
           session.role === "admin" || session.role === "superadmin"

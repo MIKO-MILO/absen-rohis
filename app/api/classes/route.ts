@@ -8,6 +8,7 @@ import type { Database } from "@/lib/supabase-types"
 import { withRequestMetrics } from "@/lib/request-metrics"
 import { checkRateLimitPreset, rateLimitErrorResponse } from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
+import { handleRouteError } from "@/lib/api-errors"
 
 type ClassesRow = Database["public"]["Tables"]["classes"]["Row"]
 type ClassesInsert = Database["public"]["Tables"]["classes"]["Insert"]
@@ -44,17 +45,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
       total: rows.length,
     })
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("[api/classes GET]", error)
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/classes GET]", error)
   }
 })
 
@@ -106,7 +97,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
     if (error) {
       console.error("[api/classes POST] Supabase error:", error)
       return NextResponse.json(
-        { error: "Gagal menambahkan kelas: " + error.message },
+        { error: "Gagal menambahkan kelas" },
         { status: 500 }
       )
     }
@@ -117,24 +108,16 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
       targetType: "config",
       targetId: (data as unknown as ClassesRow).id,
       description: `${actor.nama} menambahkan kelas ${namaRaw}`,
-    }).catch(() => {})
+    }).catch((auditErr: unknown) =>
+      console.error("[api/classes POST] audit log gagal:", auditErr)
+    )
 
     return NextResponse.json(
       { success: true, message: `Kelas ${namaRaw} berhasil ditambahkan`, data },
       { status: 201 }
     )
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("[api/classes POST]", error)
-    return NextResponse.json(
-      { error: "Terjadi kesalahan sistem" },
-      { status: 400 }
-    )
+    return handleRouteError("[api/classes POST]", error)
   }
 })
 
@@ -180,7 +163,7 @@ export const DELETE = withRequestMetrics(async function DELETE(
     if (error) {
       console.error("[api/classes DELETE] Supabase error:", error)
       return NextResponse.json(
-        { error: "Gagal menghapus kelas: " + error.message },
+        { error: "Gagal menghapus kelas" },
         { status: 500 }
       )
     }
@@ -191,23 +174,15 @@ export const DELETE = withRequestMetrics(async function DELETE(
       targetType: "config",
       targetId: (targetRow as unknown as ClassesRow).id,
       description: `${actor.nama} menghapus kelas ${nama}`,
-    }).catch(() => {})
+    }).catch((auditErr: unknown) =>
+      console.error("[api/classes DELETE] audit log gagal:", auditErr)
+    )
 
     return NextResponse.json({
       success: true,
       message: `Kelas ${nama} berhasil dihapus`,
     })
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("[api/classes DELETE]", error)
-    return NextResponse.json(
-      { error: "Terjadi kesalahan sistem" },
-      { status: 400 }
-    )
+    return handleRouteError("[api/classes DELETE]", error)
   }
 })

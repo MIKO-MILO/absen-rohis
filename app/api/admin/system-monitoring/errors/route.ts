@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server"
-import { createServiceClient } from "@/lib/supabaseServer"
 import { requireSuperadminSession } from "@/lib/auth-server"
+import { emergencyModeResponseIfActive } from "@/lib/cost-guard"
+import { aggregateByEndpoint } from "@/lib/request-metrics-query"
 
 type Range = "today" | "24h" | "7d" | "30d" | "custom"
 type SortKey =
@@ -40,8 +41,10 @@ type AggRow = {
 
 export async function GET(req: NextRequest) {
   try {
+    const emergencyResp = emergencyModeResponseIfActive(req)
+    if (emergencyResp) return emergencyResp
+
     await requireSuperadminSession()
-    const serviceSupabase = await createServiceClient()
     const { searchParams } = new URL(req.url)
 
     const range = (searchParams.get("range") as Range | null) ?? "today"
@@ -132,82 +135,35 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Method tidak valid" }, { status: 400 })
     }
 
-    // ─── 3. Query langsung ke request_metrics via service client (bypass RLS)
-    //        ini LEBIH andal dari RPC get_error_metrics yang kadang gagal
-    //        apply ke user environment (RLS / migration order).
-    let query = serviceSupabase
-      .from("request_metrics")
-      .select(
-        "endpoint, method, total_requests, success_count, error_count, total_response_time, bucket_date, bucket_hour",
-        { count: "exact" }
+    // ─── 3. Agregasi per endpoint+method di MySQL (GROUP BY) — P7.6 ────────
+    // Presisi jam: hanya dipotong bila rentang berada pada hari yang sama
+    // (mempertahankan perilaku lama; hari boundary multi-hari tidak dipotong jam).
+    const aggregated = await aggregateByEndpoint({
+      startDateStr,
+      endDateStr,
+      hourWindow: isSameDay
+        ? { startHour: filterHourStart, endHour: filterHourEnd, rolling: false }
+        : null,
+      method,
+    })
+
+    // ─── 4. Bangun baris + filter pencarian ────────────────────────────────
+    let rows: AggRow[] = aggregated
+      .filter((r) =>
+        search ? r.endpoint.toLowerCase().includes(search.toLowerCase()) : true
       )
-      .gte("bucket_date", startDateStr)
-      .lte("bucket_date", endDateStr)
-
-    if (isSameDay) {
-      query = query
-        .gte("bucket_hour", filterHourStart)
-        .lte("bucket_hour", filterHourEnd)
-    }
-    if (method) query = query.eq("method", method)
-    if (search) query = query.ilike("endpoint", `%${search}%`)
-
-    const { data: rawRaw, error: rawErr, count: rawCount } = await query
-
-    if (rawErr) {
-      console.error("[System Monitoring Errors] raw query error:", rawErr)
-      throw rawErr
-    }
-
-    type ErrRow = { endpoint: string; method: string; total_requests: number; success_count: number; error_count: number; total_response_time: number; bucket_date: string; bucket_hour: number }
-    const raw = (rawRaw ?? []) as unknown as ErrRow[]
-
-    console.log(
-      `[System Monitoring Errors] raw rows in range: ${rawCount} (include_all=${String(includeAll)})`
-    )
-
-    // ─── 4. Agregasi per endpoint+method di memori (lebih fleksibel) ───────
-    const map = new Map<string, AggRow>()
-    for (const r of raw ?? []) {
-      const tr = Number(r.total_requests || 0)
-      const sc = Number(r.success_count || 0)
-      const ec = Number(r.error_count || 0)
-      const trt = Number(r.total_response_time || 0)
-      const key = `${r.endpoint}::${r.method}`
-      const prev = map.get(key)
-      if (prev) {
-        prev.totalRequests += tr
-        prev.successCount += sc
-        prev.errorCount += ec
-        prev.averageResponseTime =
-          prev.averageResponseTime * (prev.totalRequests - tr) + trt
-        prev.averageResponseTime =
-          prev.totalRequests > 0
-            ? Math.round(prev.averageResponseTime / prev.totalRequests)
-            : 0
-      } else {
-        map.set(key, {
-          endpoint: r.endpoint,
-          method: r.method,
-          totalRequests: tr,
-          successCount: sc,
-          errorCount: ec,
-          errorRate: tr > 0 ? (ec / tr) * 100 : 0,
-          averageResponseTime: tr > 0 ? Math.round(trt / tr) : 0,
-        })
-      }
-    }
-
-    // Recalculate error rate setelah semua row tergabung
-    for (const row of map.values()) {
-      row.errorRate =
-        row.totalRequests > 0
-          ? (row.errorCount / row.totalRequests) * 100
-          : 0
-    }
+      .map((r) => ({
+        endpoint: r.endpoint,
+        method: r.method,
+        totalRequests: r.totalRequests,
+        successCount: r.successCount,
+        errorCount: r.errorCount,
+        errorRate: r.totalRequests > 0 ? (r.errorCount / r.totalRequests) * 100 : 0,
+        averageResponseTime:
+          r.totalRequests > 0 ? Math.round(r.totalResponseTime / r.totalRequests) : 0,
+      }))
 
     // ─── 5. Filter by error_count (kecuali `include_all = true`) ───────────
-    let rows = Array.from(map.values())
     let filterApplied = ""
     if (includeAll) {
       filterApplied =
@@ -272,7 +228,7 @@ export async function GET(req: NextRequest) {
       },
       meta: {
         include_all: includeAll,
-        raw_rows_count: rawCount ?? 0,
+        grouped_rows_count: total,
         hint: filterApplied,
       },
     })
@@ -287,7 +243,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         error: "Gagal mengambil error metrics",
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
     )

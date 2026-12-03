@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server"
-import { createClient } from "@/lib/supabaseServer"
 import { requireSuperadminSession } from "@/lib/auth-server"
+import { emergencyModeResponseIfActive } from "@/lib/cost-guard"
+import { aggregateByEndpoint } from "@/lib/request-metrics-query"
 
 type Range = "today" | "24h" | "7d" | "30d" | "custom"
 type SortKey =
@@ -22,8 +23,10 @@ function parseDateSafe(v: string | null): Date | null {
 
 export async function GET(req: NextRequest) {
   try {
+    const emergencyResp = emergencyModeResponseIfActive(req)
+    if (emergencyResp) return emergencyResp
+
     await requireSuperadminSession()
-    const supabase = await createClient()
     const { searchParams } = new URL(req.url)
 
     const range = (searchParams.get("range") as Range | null) ?? "today"
@@ -76,76 +79,26 @@ export async function GET(req: NextRequest) {
     const endDateStr = endDate.toISOString().slice(0, 10)
     const filterHourStart = startDate.getHours()
     const filterHourEnd = endDate.getHours()
-    const isSameDay = startDateStr === endDateStr
 
     // ─── 2. Validate method filter ─────────────────────────────────────────
     if (method && !METHODS_ALLOWED.includes(method)) {
       return NextResponse.json({ error: "Method tidak valid" }, { status: 400 })
     }
 
-    // ─── 3. Ambil semua rows di range (agregasi per endpoint di-memory) ─────
-    // Skala project ini kecil, jadi fetch rows di range lalu aggregate per endpoint.
-    // Phase berikutnya bisa pakai materialized view untuk skala besar.
-    let query = supabase
-      .from("request_metrics")
-      .select("endpoint, method, bucket_date, bucket_hour, total_requests, success_count, error_count, total_response_time")
-      .gte("bucket_date", startDateStr)
-      .lte("bucket_date", endDateStr)
+    // ─── 3. Agregasi per endpoint+method di MySQL (GROUP BY) — P7.6 ────────
+    // Dulu: SELECT seluruh baris lalu SUM di memori Node. Sekarang SUM dikerjakan
+    // MySQL; baris yang dikirim ke Node turun ke (endpoint × method) saja.
+    const aggregated = await aggregateByEndpoint({
+      startDateStr,
+      endDateStr,
+      hourWindow: { startHour: filterHourStart, endHour: filterHourEnd, rolling: true },
+      method,
+    })
 
-    if (isSameDay) {
-      query = query.gte("bucket_hour", filterHourStart).lte("bucket_hour", filterHourEnd)
-    }
-    if (method) {
-      query = query.eq("method", method)
-    }
-
-    // NOTE: search endpoint ILIKELY bisa di-filter di sisi Supabase juga,
-    // tapi SDK sederhana kita lakukan in-memory saja setelah fetch.
-
-    const { data: rawRowsRaw, error } = await query
-    if (error) throw error
-
-    type RawRow = { endpoint: string; method: string; bucket_date: string; bucket_hour: number; total_requests: number; success_count: number; error_count: number; total_response_time: number }
-    const rawRows = (rawRowsRaw ?? []) as unknown as RawRow[]
-
-    // ─── 4. In-memory aggregate per endpoint+method ────────────────────────
-    interface AggRow {
-      endpoint: string
-      method: string
-      totalRequests: number
-      successCount: number
-      errorCount: number
-      totalRt: number
-    }
-    const agg = new Map<string, AggRow>()
-    for (const r of rawRows ?? []) {
-      // Filter sub-hari presisi jika bukan full day range (mis 24h rolling)
-      if (!isSameDay) {
-        const bucketTs = new Date(
-          `${r.bucket_date}T${String(r.bucket_hour).padStart(2, "0")}:00:00`,
-        )
-        if (bucketTs < startDate || bucketTs > endDate) continue
-      }
-      if (search && !(r.endpoint as string).toLowerCase().includes(search.toLowerCase())) {
-        continue
-      }
-      const key = `${r.endpoint}__${r.method}`
-      let row = agg.get(key)
-      if (!row) {
-        row = {
-          endpoint: r.endpoint,
-          method: r.method,
-          totalRequests: 0,
-          successCount: 0,
-          errorCount: 0,
-          totalRt: 0,
-        }
-        agg.set(key, row)
-      }
-      row.totalRequests += Number(r.total_requests || 0)
-      row.successCount += Number(r.success_count || 0)
-      row.errorCount += Number(r.error_count || 0)
-      row.totalRt += Number(r.total_response_time || 0)    }
+    // ─── 4. Filter pencarian (substring, case-insensitive) di list kecil ───
+    const filtered = search
+      ? aggregated.filter((r) => r.endpoint.toLowerCase().includes(search.toLowerCase()))
+      : aggregated
 
     // ─── 5. Build enriched list ────────────────────────────────────────────
     interface EnrichedRow {
@@ -157,14 +110,15 @@ export async function GET(req: NextRequest) {
       errorRate: number
       averageResponseTime: number
     }
-    const list: EnrichedRow[] = Array.from(agg.values()).map((r) => ({
+    const list: EnrichedRow[] = filtered.map((r) => ({
       endpoint: r.endpoint,
       method: r.method,
       totalRequests: r.totalRequests,
       successCount: r.successCount,
       errorCount: r.errorCount,
       errorRate: r.totalRequests > 0 ? (r.errorCount / r.totalRequests) * 100 : 0,
-      averageResponseTime: r.totalRequests > 0 ? Math.round(r.totalRt / r.totalRequests) : 0,
+      averageResponseTime:
+        r.totalRequests > 0 ? Math.round(r.totalResponseTime / r.totalRequests) : 0,
     }))
 
     // ─── 6. Sort ───────────────────────────────────────────────────────────
@@ -223,7 +177,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         error: "Gagal mengambil request metrics",
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
     )

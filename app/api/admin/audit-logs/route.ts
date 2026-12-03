@@ -64,7 +64,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
     if (error) {
       console.error("Failed to fetch audit logs:", error)
       return NextResponse.json(
-        { error: "Failed to fetch audit logs", detail: error.message },
+        { error: "Failed to fetch audit logs" },
         { status: 500 }
       )
     }

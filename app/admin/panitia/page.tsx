@@ -90,8 +90,6 @@ export default function DataSiswaPage() {
       console.log("Checking session...")
       const adminSession = localStorage.getItem("admin_session")
       const panitiaSession = localStorage.getItem("panitia_session")
-      console.log("adminSession:", adminSession)
-      console.log("panitiaSession:", panitiaSession)
 
       if (!adminSession && !panitiaSession) {
         console.log("No session found, redirecting to /admin")

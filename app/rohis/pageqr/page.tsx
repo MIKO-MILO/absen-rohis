@@ -20,6 +20,7 @@ import {
 import { ModeToggle } from "@/components/mode-toggle"
 import { getEffectiveUserAsync } from "@/lib/auth-client"
 import { usePanitiaSessionGuard } from "@/lib/use-panitia-session-guard"
+import { toWIBLocalDateString } from "@/lib/qr-time"
 import { SessionInvalidatedModal } from "@/components/SessionInvalidatedModal"
 import {
   Dialog,
@@ -62,6 +63,10 @@ interface AbsensiResponse {
 
 // ─── Config ──────────────────────────────────────────────────────────────────
 const QR_LIFETIME_SECONDS = 10 * 60 // QR default 10 menit, sesuai halaman admin
+// Interval polling fallback status QR. Dinaikkan dari 1s → 3s untuk menghemat
+// CPU/DB; deteksi "QR sudah dipakai" tetap terjadi dalam ≤3 detik. Polling inilah
+// yang paling membebani server (lihat P7.1), bukan jalur scan siswa.
+const QR_STATUS_POLL_MS = 3000
 
 // ─── Dummy live absen ────────────────────────────────────────────────────────
 
@@ -263,16 +268,27 @@ export default function GenerateQRPage() {
       const session = await getEffectiveUserAsync()
       if (!session) return
 
-      const res = await fetch(`/api/absensi?panitia_id=${session.id}`, {
-        credentials: "include",
-      })
+      // Live feed hanya butuh 5 absensi terbaru HARI INI (P7.3).
+      // Filter tanggal + pagination agar server tidak mengirim seluruh riwayat
+      // (sebelumnya tanpa filter tanggal, sampai ~2000 baris per polling).
+      const today = toWIBLocalDateString(new Date())
+      const res = await fetch(
+        `/api/absensi?panitia_id=${session.id}&tanggal=${today}&page=1&limit=5`,
+        { credentials: "include" }
+      )
       if (!res.ok) return
 
-      const data = await res.json()
+      const payload = await res.json()
 
       if (!isMounted.current) return
 
-      const latest = (Array.isArray(data) ? data : ([] as AbsensiResponse[]))
+      const rows: AbsensiResponse[] = Array.isArray(payload)
+        ? (payload as AbsensiResponse[])
+        : Array.isArray(payload?.data)
+          ? (payload.data as AbsensiResponse[])
+          : []
+
+      const latest = rows
         .sort(
           (a, b) =>
             new Date(b.created_at || b.tanggal + " " + b.waktu).getTime() -
@@ -346,11 +362,16 @@ export default function GenerateQRPage() {
   }, [handleGenerate])
 
   useEffect(() => {
-    const interval = setInterval(fetchLiveAbsen, 5000)
+    // Lewati polling saat tab tidak aktif untuk menghemat CPU/DB.
+    const tick = () => {
+      if (typeof document !== "undefined" && document.hidden) return
+      fetchLiveAbsen()
+    }
+    const interval = setInterval(tick, 5000)
     return () => clearInterval(interval)
   }, [fetchLiveAbsen])
 
-  // ─── Fallback polling: cek /api/qr/status setiap 1 detik (backup) ────────
+  // ─── Fallback polling: cek /api/qr/status setiap 3 detik (backup) ────────
   //     Bila karena apapun live-absensi tidak mendeteksi (RLS/caching),
   //     trigger dari sini via aktif=false / absensi_count>0.
   useEffect(() => {
@@ -364,6 +385,7 @@ export default function GenerateQRPage() {
     qrStatusPollRef.current = setInterval(async () => {
       if (redirectTriggeredRef.current) return
       if (isFetchingQRStatusRef.current) return
+      if (typeof document !== "undefined" && document.hidden) return
       try {
         isFetchingQRStatusRef.current = true
         const res = await fetch(`/api/qr/status?id=${qrDataId}`, {
@@ -394,7 +416,7 @@ export default function GenerateQRPage() {
       } finally {
         isFetchingQRStatusRef.current = false
       }
-    }, 1000)
+    }, QR_STATUS_POLL_MS)
 
     return () => {
       if (qrStatusPollRef.current) clearInterval(qrStatusPollRef.current)

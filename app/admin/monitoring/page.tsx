@@ -182,7 +182,7 @@ export default function MonitoringPage() {
     try {
       const [usersRes, absensiRes, classesRes] = await Promise.all([
         fetch("/api/users"),
-        fetch("/api/absensi"),
+        fetch(`/api/absensi?tanggal=${selectedDate}`),
         fetch("/api/classes"),
       ])
 

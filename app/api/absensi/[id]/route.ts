@@ -4,6 +4,7 @@ import { requireAdminSession } from "@/lib/auth-server"
 import type { Database } from "@/lib/supabase-types"
 import { withRequestMetrics } from "@/lib/request-metrics"
 import { createAuditLog } from "@/lib/audit-log"
+import { handleRouteError } from "@/lib/api-errors"
 
 export const GET = withRequestMetrics(async function GET(
   _req: Request,
@@ -25,7 +26,11 @@ export const GET = withRequestMetrics(async function GET(
       .maybeSingle()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/absensi/:id GET] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal mengambil data absensi" },
+        { status: 500 }
+      )
     }
 
     if (!data) {
@@ -37,17 +42,7 @@ export const GET = withRequestMetrics(async function GET(
 
     return NextResponse.json(data)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("GET error:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/absensi/:id GET]", error)
   }
 })
 
@@ -87,9 +82,11 @@ export const PUT = withRequestMetrics(async function PUT(
       .maybeSingle()
 
     if (error) {
-      const errorMessage =
-        (error as { message?: string }).message || "Terjadi kesalahan"
-      return NextResponse.json({ error: errorMessage }, { status: 500 })
+      console.error("[api/absensi/:id PUT] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal memperbarui status absensi" },
+        { status: 500 }
+      )
     }
 
     if (!data) {
@@ -113,17 +110,7 @@ export const PUT = withRequestMetrics(async function PUT(
 
     return NextResponse.json(data)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("PUT error:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/absensi/:id PUT]", error)
   }
 })
 
@@ -143,21 +130,15 @@ export const DELETE = withRequestMetrics(async function DELETE(
     const { error } = await supabase.from("absensi").delete().eq("id", targetId)
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/absensi/:id DELETE] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal menghapus absensi" },
+        { status: 500 }
+      )
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("DELETE error:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/absensi/:id DELETE]", error)
   }
 })

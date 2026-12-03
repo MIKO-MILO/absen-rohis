@@ -18,6 +18,7 @@ import {
 import { BrowserQRCodeReader } from "@zxing/library"
 import { getActiveConfig } from "@/lib/client-config"
 import { getEffectiveUserAsync } from "@/lib/auth-client"
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout"
 import { useSiswaSessionGuard } from "@/lib/use-siswa-session-guard"
 import { SessionInvalidatedModal } from "@/components/SessionInvalidatedModal"
 import {
@@ -84,6 +85,7 @@ function ScanQRContent() {
   const streamRef = useRef<MediaStream | null>(null)
   const codeReaderRef = useRef<BrowserQRCodeReader | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const submittingRef = useRef(false)
   const searchParams = useSearchParams()
   const [token, setToken] = useState<string | null>(searchParams.get("token"))
 
@@ -497,25 +499,30 @@ function ScanQRContent() {
 
   // ─── Konfirmasi pilihan ───────────────────────────────────────────────────────
   const handleKonfirmasi = async () => {
-    if (!pilihan || !token) return
+    if (!pilihan || !token || submittingRef.current) return
+    submittingRef.current = true
 
     try {
       const session = await getEffectiveUserAsync()
       if (!session)
         throw new Error("Sesi tidak ditemukan. Silakan login kembali.")
 
-      const res = await fetch("/api/qr/scan", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
+      const res = await fetchWithTimeout(
+        "/api/qr/scan",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            token,
+            status: pilihan,
+            user_id: session.id,
+          }),
         },
-        body: JSON.stringify({
-          token,
-          status: pilihan,
-          user_id: session.id,
-        }),
-      })
+        12000
+      )
 
       const data = await res.json()
 

@@ -30,6 +30,11 @@ pnpm-debug.log*
 
 # env files
 .env*.local
+.env.staging
+# local database dumps & logs (contain user data / secrets)
+/backups/
+test-results/*.log
+p61-staging-server.*.log
 
 # typescript
 *.tsbuildinfo

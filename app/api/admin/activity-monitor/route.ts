@@ -229,7 +229,6 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         error: "Gagal mengambil activity data",
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
     )

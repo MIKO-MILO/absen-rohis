@@ -240,11 +240,12 @@ export default function DataAbsenPage() {
       const matchTab =
         TAB_TO_STATUS[activeTab] === null ||
         s.status === TAB_TO_STATUS[activeTab]
+      const q = search.toLowerCase()
       const matchSearch =
-        !search ||
-        s.nama.toLowerCase().includes(search.toLowerCase()) ||
-        s.nis.includes(search) ||
-        s.kelas.toLowerCase().includes(search.toLowerCase())
+        !q ||
+        (s.nama ?? "").toLowerCase().includes(q) ||
+        String(s.nis ?? "").toLowerCase().includes(q) ||
+        (s.kelas ?? "").toLowerCase().includes(q)
       const matchKelas = !filterKelas || s.kelas === filterKelas
       const matchTgl = !filterTanggal || s.tanggal === filterTanggal
       return matchTab && matchSearch && matchKelas && matchTgl

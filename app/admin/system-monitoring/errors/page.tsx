@@ -57,7 +57,7 @@ interface Response {
   }
   meta?: {
     include_all: boolean
-    raw_rows_count: number
+    grouped_rows_count: number
     hint?: string
   }
 }

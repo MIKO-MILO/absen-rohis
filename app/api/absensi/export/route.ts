@@ -283,11 +283,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
     }
     console.error("[export-absensi] Error:", error)
     return NextResponse.json(
-      {
-        success: false,
-        error: "Export gagal",
-        details: error instanceof Error ? error.message : String(error),
-      },
+      { success: false, error: "Export gagal" },
       { status: 500 }
     )
   }

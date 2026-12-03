@@ -266,18 +266,20 @@ export function checkMemoryRateLimit(input: {
 
 export function checkMemoryRateLimitPreset(input: {
   req: Request
-  scope: "public" | "auth" | "login" | "qr-scan"
+  scope: "public" | "auth" | "login" | "qr-scan" | "qr-status"
   suffix?: string
 }): RateLimitResult {
   const cfg = COST_SAFETY.rateLimit
   const limit =
     input.scope === "qr-scan"
       ? cfg.qrScanPerMin
-      : input.scope === "login"
-        ? cfg.loginPerMin
-        : input.scope === "public"
-          ? cfg.publicPerMin
-          : cfg.authPerMin
+      : input.scope === "qr-status"
+        ? cfg.qrStatusPerMin
+        : input.scope === "login"
+          ? cfg.loginPerMin
+          : input.scope === "public"
+            ? cfg.publicPerMin
+            : cfg.authPerMin
 
   // Jika suffix (misal user_id) diberikan, key memakai user_id agar WiFi sekolah (NAT) tidak saling blokir.
   const identity = input.suffix ? `u:${input.suffix}` : `ip:${getClientIp(input.req)}`

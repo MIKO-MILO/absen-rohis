@@ -17,6 +17,7 @@ import {
   rateLimitErrorResponse,
 } from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
+import { handleRouteError } from "@/lib/api-errors"
 import { DEFAULT_CONFIG, type TestConfig } from "@/lib/client-config"
 import { getGlobalConfig, invalidateGlobalConfigCache } from "@/lib/server-config"
 
@@ -37,17 +38,7 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
     const merged = await getGlobalConfig()
     return NextResponse.json(merged)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error(error)
-    return NextResponse.json(
-      { error: "Gagal mengambil config", ...DEFAULT_CONFIG },
-      { status: 500 }
-    )
+    return handleRouteError("[api/config GET]", error)
   }
 })
 
@@ -144,9 +135,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
 
       if (error) {
         console.error("[CONFIG SAVE] Supabase UPDATE error:", error)
-        throw new Error(
-          `DB Update Error (${error.code}): ${error.message}`
-        )
+        throw new Error("DB_UPDATE_FAILED")
       }
       upserted = data as unknown as SystemSettingsRow | null
     } else {
@@ -165,9 +154,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
 
       if (error) {
         console.error("[CONFIG SAVE] Supabase INSERT error:", error)
-        throw new Error(
-          `DB Insert Error (${error.code}): ${error.message}`
-        )
+        throw new Error("DB_INSERT_FAILED")
       }
       upserted = data as unknown as SystemSettingsRow | null
     }
@@ -183,18 +170,6 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, data: upserted, changedKeys })
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("[CONFIG ROUTE ERROR]:", error)
-    const detailMsg =
-      error instanceof Error ? error.message : "Unknown DB/config error"
-    return NextResponse.json(
-      { error: "Failed to save config", details: detailMsg },
-      { status: 500 }
-    )
+    return handleRouteError("[api/config POST]", error)
   }
 })

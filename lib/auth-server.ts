@@ -1,5 +1,5 @@
 import { cookies } from "next/headers"
-import { createHmac, timingSafeEqual, randomBytes } from "crypto"
+import { createHmac, timingSafeEqual } from "crypto"
 import {
   UserRole,
   SessionData,
@@ -21,22 +21,30 @@ export interface ImpersonationCookieData {
   targetRole: "siswa" | "panitia"
 }
 
-let _fallbackSecret: string | null = null
-function getFallbackSecret(): string {
-  if (!_fallbackSecret) {
-    _fallbackSecret = randomBytes(32).toString("base64url")
-    console.warn(
-      "[AUTH] ⚠️  SESSION_SECRET is not configured! Using a runtime-generated fallback secret. " +
-        "This will invalidate all sessions on server restart. Set SESSION_SECRET in .env.local."
-    )
-  }
-  return _fallbackSecret
-}
+const MIN_SESSION_SECRET_LENGTH = 32
+const DEV_FALLBACK_SECRET = "dev-only-insecure-session-secret-do-not-use-in-prod"
+let _warnedDevFallback = false
 
-function getSessionSecret(): string {
-  const secret = process.env.SESSION_SECRET
+export function getSessionSecret(): string {
+  const secret = process.env.SESSION_SECRET?.trim()
+  if (process.env.NODE_ENV === "production") {
+    if (!secret || secret.length < MIN_SESSION_SECRET_LENGTH) {
+      throw new Error(
+        `[AUTH] SESSION_SECRET must be set and at least ${MIN_SESSION_SECRET_LENGTH} characters long in production.`
+      )
+    }
+    return secret
+  }
+
   if (!secret) {
-    return getFallbackSecret()
+    if (!_warnedDevFallback) {
+      _warnedDevFallback = true
+      console.warn(
+        "[AUTH] ⚠️  SESSION_SECRET is not configured. Using a deterministic dev/test fallback secret. " +
+          "Set SESSION_SECRET (min 32 chars) in .env.local."
+      )
+    }
+    return DEV_FALLBACK_SECRET
   }
   return secret
 }
@@ -52,9 +60,14 @@ function signSessionPayload(payload: string): string {
   }
 }
 
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7 // 7 days
+
 function serializeSession(session: SessionData): string {
   try {
-    const payload = Buffer.from(JSON.stringify(session)).toString("base64url")
+    const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS
+    const payload = Buffer.from(
+      JSON.stringify({ ...session, exp })
+    ).toString("base64url")
     const signature = signSessionPayload(payload)
     if (!signature) return ""
     return `${payload}.${signature}`
@@ -85,9 +98,16 @@ export function parseSignedSessionCookie(value: string): SessionData | null {
     }
 
     try {
-      return parseSessionCookie(
-        Buffer.from(payload, "base64url").toString("utf8")
-      )
+      const rawJson = Buffer.from(payload, "base64url").toString("utf8")
+      const rawObj = JSON.parse(rawJson) as { exp?: unknown }
+      if (
+        typeof rawObj.exp !== "number" ||
+        !Number.isInteger(rawObj.exp) ||
+        rawObj.exp < Math.floor(Date.now() / 1000)
+      ) {
+        return null
+      }
+      return parseSessionCookie(rawJson)
     } catch {
       return null
     }

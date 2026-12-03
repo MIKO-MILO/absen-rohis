@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { hashPassword, isHashedPassword } from "@/lib/password"
 import { createClient } from "@/lib/supabaseServer"
 import {
   requireAdminSession,
@@ -7,6 +8,9 @@ import {
 import type { Database } from "@/lib/supabase-types"
 import { withRequestMetrics } from "@/lib/request-metrics"
 import { createAuditLog } from "@/lib/audit-log"
+import { handleRouteError, handleAuthError, jsonError } from "@/lib/api-errors"
+
+const PUBLIC_PANITIA_COLUMNS = `id, nama, divisi, jenis_kelamin, email, created_at, updated_at`
 
 export const GET = withRequestMetrics(async function GET(
   _req: Request,
@@ -23,12 +27,16 @@ export const GET = withRequestMetrics(async function GET(
 
     const { data, error } = await supabase
       .from("panitia")
-      .select("*")
+      .select(PUBLIC_PANITIA_COLUMNS)
       .eq("id", targetId)
       .maybeSingle()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/panitia/:id GET] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal mengambil data panitia" },
+        { status: 500 }
+      )
     }
 
     if (!data) {
@@ -40,17 +48,7 @@ export const GET = withRequestMetrics(async function GET(
 
     return NextResponse.json(data)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("GET error:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/panitia/:id GET]", error)
   }
 })
 
@@ -71,15 +69,31 @@ export const PUT = withRequestMetrics(async function PUT(
     >
     const supabase = await createClient()
 
+    const updatePayload: Partial<Database["public"]["Tables"]["panitia"]["Update"]> = {
+      nama,
+      divisi,
+      jenis_kelamin,
+      email,
+    }
+    if (typeof password === "string" && password.length > 0) {
+      updatePayload.password = isHashedPassword(password)
+        ? password
+        : await hashPassword(password)
+    }
+
     const { data, error } = await supabase
       .from("panitia")
-      .update({ nama, divisi, jenis_kelamin, email, password })
+      .update(updatePayload)
       .eq("id", targetId)
-      .select()
+      .select(PUBLIC_PANITIA_COLUMNS)
       .single()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/panitia/:id PUT] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal memperbarui data panitia" },
+        { status: 500 }
+      )
     }
 
     if (!data) {
@@ -99,14 +113,10 @@ export const PUT = withRequestMetrics(async function PUT(
 
     return NextResponse.json(data)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("PUT error:", error)
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 })
+    const authErr = handleAuthError(error)
+    if (authErr) return authErr
+    console.error("[api/panitia/:id PUT]", error)
+    return jsonError(400, "Invalid request")
   }
 })
 
@@ -132,8 +142,11 @@ export const DELETE = withRequestMetrics(async function DELETE(
     const { error } = await supabase.from("panitia").delete().eq("id", targetId)
 
     if (error) {
-      console.error("Supabase delete error:", error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/panitia/:id DELETE] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal menghapus panitia" },
+        { status: 500 }
+      )
     }
 
     await createAuditLog({
@@ -146,16 +159,6 @@ export const DELETE = withRequestMetrics(async function DELETE(
 
     return NextResponse.json({ message: "Panitia deleted successfully" })
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("DELETE error:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/panitia/:id DELETE]", error)
   }
 })

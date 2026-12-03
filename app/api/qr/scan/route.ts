@@ -1,5 +1,5 @@
 import type { ResultSetHeader } from "mysql2"
-import { query, queryOne } from "@/lib/db"
+import { queryOne, withTransaction } from "@/lib/db"
 import { getGlobalConfig } from "@/lib/server-config"
 import { getTimeRestrictionError } from "@/lib/client-config"
 import {
@@ -13,17 +13,9 @@ import {
   rateLimitErrorResponse,
 } from "@/lib/rate-limit"
 import { createAuditLog } from "@/lib/audit-log"
+import { isQrTokenExpired, toWIBLocalDateString } from "@/lib/qr-time"
 
 export const dynamic = "force-dynamic"
-
-function toWIBLocalDateString(d: Date): string {
-  const wibMs = d.getTime() + 7 * 60 * 60 * 1000
-  const wib = new Date(wibMs)
-  const yyyy = wib.getUTCFullYear()
-  const mm = String(wib.getUTCMonth() + 1).padStart(2, "0")
-  const dd = String(wib.getUTCDate()).padStart(2, "0")
-  return `${yyyy}-${mm}-${dd}`
-}
 
 function toWIBTimeString(d: Date): string {
   const wibMs = d.getTime() + 7 * 60 * 60 * 1000
@@ -53,6 +45,8 @@ interface QRToken {
   panitia_id: string | number | null
   expired_at?: string | null
   is_simulation?: boolean | number
+  claimed_by_user_id?: string | number | null
+  claimed_at?: string | null
 }
 
 export const POST = withRequestMetrics(async function POST(req: Request) {
@@ -147,6 +141,48 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       }
     }
 
+    // ── Helper idempotency QR (Skenario B / T2) ──────────────────────────────
+    // Membuktikan request ini adalah retry SAH dari pemilik QR yang sama:
+    // 1. `claimed_by_user_id` disimpan ATOMIK di dalam transaksi yang SAMA
+    //    dengan penyimpanan absensi → claim yang ter-commit menjamin absensi
+    //    juga ter-commit (rollback membatalkan keduanya).
+    // 2. Baris absensi milik user tsb pada tanggal ini benar-benar ada.
+    // Pengguna lain TIDAK lolos pemeriksaan ini (tanpa bocor identitas pengklaim).
+    const isIdempotentRetry = async (
+      claimedByRaw: string | number | null | undefined
+    ): Promise<boolean> => {
+      if (claimedByRaw === null || claimedByRaw === undefined) return false
+      if (Number(claimedByRaw) !== targetUserId) return false
+      const existing = await queryOne<{ id: number }>(
+        "SELECT `id` FROM `absensi` WHERE `user_id` = ? AND `tanggal` = ? LIMIT 1",
+        [targetUserId, toWIBLocalDateString(serverReceivedAt)]
+      )
+      return existing !== null
+    }
+
+    const resolveTargetNama = async (): Promise<string> => {
+      if (
+        !isAdminUpdate &&
+        actorForAudit?.id === targetUserId &&
+        actorForAudit.nama
+      ) {
+        return actorForAudit.nama
+      }
+      const targetUser = await queryOne<{ nama: string }>(
+        "SELECT `nama` FROM `users` WHERE `id` = ? LIMIT 1",
+        [targetUserId]
+      )
+      return targetUser?.nama ?? "Siswa"
+    }
+
+    const idempotentSuccess = async (): Promise<Response> =>
+      Response.json({
+        success: true,
+        message: "Absensi sudah tercatat sebelumnya",
+        nama: await resolveTargetNama(),
+        idempotent: true,
+      })
+
     const config = await getGlobalConfig()
 
     let qr: QRToken
@@ -178,7 +214,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       }
     } else {
       const qrRow = await queryOne<QRToken>(
-        "SELECT `id`, `aktif`, `panitia_id`, `expired_at`, `is_simulation` FROM `qr_token` WHERE `token` = ? LIMIT 1",
+        "SELECT `id`, `aktif`, `panitia_id`, `expired_at`, `is_simulation`, `claimed_by_user_id`, `claimed_at` FROM `qr_token` WHERE `token` = ? LIMIT 1",
         [token]
       )
 
@@ -195,6 +231,12 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
     }
 
     if (!qr.aktif) {
+      // QR sudah diklaim/nonaktif. Jika ini retry SAH dari pemilik yang sama
+      // (operasi sebelumnya benar-benar berhasil), kembalikan respons
+      // sukses idempotent (Skenario B). Pengguna lain tetap ditolak (Skenario C).
+      if (await isIdempotentRetry(qr.claimed_by_user_id)) {
+        return idempotentSuccess()
+      }
       return Response.json(
         {
           error: "QR Code ini sudah dinonaktifkan / sudah dipakai sebelumnya.",
@@ -204,7 +246,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       )
     }
 
-    if (qr.expired_at && new Date() > new Date(qr.expired_at)) {
+    if (isQrTokenExpired(qr.expired_at, serverReceivedAt)) {
       return Response.json(
         { error: "QR Code sudah kadaluarsa", redirectTo: "/admin" },
         { status: 400 }
@@ -263,54 +305,98 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         : Number(qr.panitia_id)
     const adminIdVal = isAdminUpdate ? adminSessionId : null
 
-    // Atomic UPSERT: aman terhadap double-tap / concurrent retry tanpa SELECT cek awal.
-    // LAST_INSERT_ID(id) membuat result.insertId selalu mengembalikan ID baris absensi.
-    const upsertResult = await query<ResultSetHeader>(
-      `INSERT INTO \`absensi\` (\`user_id\`, \`tanggal\`, \`waktu\`, \`status\`, \`panitia_id\`, \`admin_id\`)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE
-         \`id\`         = LAST_INSERT_ID(\`id\`),
-         \`waktu\`      = VALUES(\`waktu\`),
-         \`status\`     = VALUES(\`status\`),
-         \`panitia_id\` = IF(VALUES(\`admin_id\`) IS NOT NULL, \`panitia_id\`, VALUES(\`panitia_id\`)),
-         \`admin_id\`   = COALESCE(VALUES(\`admin_id\`), \`admin_id\`),
-         \`updated_at\` = CURRENT_TIMESTAMP`,
-      [targetUserId, targetDate, waktu, mappedStatus, panitiaIdVal, adminIdVal]
-    )
-
-    const absensiId = upsertResult.insertId || undefined
-
-    // Ambil nama siswa: untuk siswa sendiri sudah ada di session (0 query),
-    // hanya query users jika admin melakukan manual update untuk siswa lain.
-    let targetNama = "Siswa"
-    if (!isAdminUpdate && actorForAudit?.id === targetUserId && actorForAudit.nama) {
-      targetNama = actorForAudit.nama
-    } else {
-      const targetUser = await queryOne<{ nama: string }>(
-        "SELECT `nama` FROM `users` WHERE `id` = ? LIMIT 1",
-        [targetUserId]
-      )
-      if (targetUser?.nama) targetNama = targetUser.nama
-    }
-
-    const isPanitiaQR = qr.panitia_id !== null && qr.panitia_id !== undefined
-    if (!qr.is_simulation && (isPanitiaQR || config.ENABLE_ONE_TIME_SCAN)) {
-      try {
-        await query(
-          "UPDATE `qr_token` SET `aktif` = 0 WHERE `id` = ? AND `aktif` = 1",
-          [Number(qr.id)]
+    // Klaim QR one-time + simpan absensi dalam SATU transaksi MySQL (satu koneksi).
+    // Jika penyimpanan absensi gagal → ROLLBACK, sehingga QR TIDAK ikut "terbakar".
+    let claimConflict = false
+    await withTransaction(async (conn) => {
+      if (!qr.is_simulation && config.ENABLE_ONE_TIME_SCAN) {
+        // Klaim atomik: hanya satu request yang bisa mengubah aktif 1 → 0.
+        // Identitas pengklaim disimpan pada operasi atomik yang SAMA, sehingga
+        // retry pemilik yang sama dapat dibedakan dari pengguna lain.
+        const [claimResult] = await conn.execute<ResultSetHeader>(
+          "UPDATE `qr_token` SET `aktif` = 0, `claimed_by_user_id` = ?, `claimed_at` = NOW() WHERE `id` = ? AND `aktif` = 1",
+          [targetUserId, Number(qr.id)]
         )
-      } catch (svcErr: unknown) {
-        console.error("[SCAN QR] Exception saat nonaktifkan QR:", svcErr)
+        if (!claimResult.affectedRows) {
+          claimConflict = true
+          return
+        }
       }
+
+      if (isAdminUpdate) {
+        // FITUR BISNIS TERPISAH (bukan mekanisme retry QR): admin manual update
+        // memang boleh memperbarui status/waktu absensi.
+        await conn.execute<ResultSetHeader>(
+          `INSERT INTO \`absensi\` (\`user_id\`, \`tanggal\`, \`waktu\`, \`status\`, \`panitia_id\`, \`admin_id\`)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+             \`id\`         = LAST_INSERT_ID(\`id\`),
+             \`waktu\`      = VALUES(\`waktu\`),
+             \`status\`     = VALUES(\`status\`),
+             \`panitia_id\` = IF(VALUES(\`admin_id\`) IS NOT NULL, \`panitia_id\`, VALUES(\`panitia_id\`)),
+             \`admin_id\`   = COALESCE(VALUES(\`admin_id\`), \`admin_id\`),
+             \`updated_at\` = CURRENT_TIMESTAMP`,
+          [
+            targetUserId,
+            targetDate,
+            waktu,
+            mappedStatus,
+            panitiaIdVal,
+            adminIdVal,
+          ]
+        )
+      } else {
+        // QR scan IDEMPOTENT: bila siswa sudah punya absensi pada tanggal yang sama
+        // (retry / double-tap / QR berbeda di hari yang sama), baris existing TIDAK
+        // diubah sama sekali — waktu, status, dan metadata tetap seperti semula.
+        // LAST_INSERT_ID(id) menjaga result.insertId tetap menunjuk baris tsb.
+        await conn.execute<ResultSetHeader>(
+          `INSERT INTO \`absensi\` (\`user_id\`, \`tanggal\`, \`waktu\`, \`status\`, \`panitia_id\`, \`admin_id\`)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+             \`id\` = LAST_INSERT_ID(\`id\`)`,
+          [
+            targetUserId,
+            targetDate,
+            waktu,
+            mappedStatus,
+            panitiaIdVal,
+            adminIdVal,
+          ]
+        )
+      }
+    })
+
+    if (claimConflict) {
+      // Kalah balapan klaim. Jika QR ternyata diklaim oleh pemilik yang sama
+      // (double-submit bersamaan), perlakukan sebagai retry sukses idempotent.
+      const claimedRow = await queryOne<{ claimed_by_user_id: number | null }>(
+        "SELECT `claimed_by_user_id` FROM `qr_token` WHERE `id` = ? LIMIT 1",
+        [Number(qr.id)]
+      )
+      if (await isIdempotentRetry(claimedRow?.claimed_by_user_id)) {
+        return idempotentSuccess()
+      }
+      return Response.json(
+        {
+          error: "QR Code ini sudah dinonaktifkan / sudah dipakai sebelumnya.",
+          redirectTo: "/admin",
+        },
+        { status: 400 }
+      )
     }
+
+    // Nama siswa: untuk siswa sendiri sudah ada di session (0 query),
+    // hanya query users jika admin melakukan manual update untuk siswa lain.
+    const targetNama = await resolveTargetNama()
 
     if (actorForAudit) {
       void createAuditLog({
         actor: actorForAudit,
         action: "scan_qr",
         targetType: "absensi",
-        targetId: absensiId,
+        // targetId sengaja tidak diisi: FK audit_logs.target_user_id references users.id,
+        // sedangkan absensiId adalah ID dari tabel absensi (bukan users).
         description: isAdminUpdate
           ? `${actorForAudit.nama} manually recorded attendance for ${targetNama} (${mappedStatus})`
           : `${actorForAudit.nama} scanned QR and marked attendance as ${mappedStatus}`,
@@ -330,7 +416,9 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       return Response.json({ error: "Forbidden" }, { status: 403 })
     }
     console.error("Scan QR Route Error:", err)
-    const msg = err instanceof Error ? err.message : "Terjadi kesalahan server"
-    return Response.json({ error: msg }, { status: 500 })
+    return Response.json(
+      { error: "Terjadi kesalahan server" },
+      { status: 500 }
+    )
   }
 })

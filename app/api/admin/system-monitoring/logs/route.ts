@@ -1,8 +1,11 @@
 import { NextResponse, NextRequest } from "next/server"
 import { createClient } from "@/lib/supabaseServer"
 import { requireSuperadminSession } from "@/lib/auth-server"
+import { emergencyModeResponseIfActive } from "@/lib/cost-guard"
 
 export async function GET(req: NextRequest) {
+  const emergencyResp = emergencyModeResponseIfActive(req)
+  if (emergencyResp) return emergencyResp
   try {
     await requireSuperadminSession()
     const supabase = await createClient()
@@ -166,7 +169,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         error: "Gagal mengambil system logs",
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
     )

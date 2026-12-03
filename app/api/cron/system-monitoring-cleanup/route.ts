@@ -48,10 +48,7 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     console.error("[Cron System Cleanup] Error:", error)
     return NextResponse.json(
-      {
-        error: "Gagal memproses cron cleanup",
-        details: error instanceof Error ? error.message : String(error),
-      },
+      { error: "Gagal memproses cron cleanup" },
       { status: 500 }
     )
   }

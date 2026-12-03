@@ -14,6 +14,74 @@ let pool: mysql.Pool | null = null
 // Cegah kebocoran koneksi di Next.js development (HMR)
 const globalForDb = global as unknown as { pool: mysql.Pool | undefined }
 
+/**
+ * Nilai pool yang sudah divalidasi & di-clamp.
+ * Dipisah sebagai fungsi murni agar dapat diuji tanpa koneksi MySQL nyata.
+ */
+export interface ResolvedPoolConfig {
+  connectionLimit: number
+  maxIdle: number
+  idleTimeout: number
+  queueLimit: number
+  connectTimeout: number
+}
+
+/**
+ * Resolusi konfigurasi pool dari environment (P7.5).
+ *
+ * Catatan penting: `maxIdle` WAJIB `< connectionLimit` agar mysql2
+ * mengaktifkan reaper koneksi idle (lihat node_modules/mysql2/lib/base/pool.js).
+ */
+export function resolvePoolConfig(
+  env: NodeJS.ProcessEnv = process.env
+): ResolvedPoolConfig {
+  // Kapasitas burst (peak). JANGAN diturunkan tanpa mengetahui `max_connections`
+  // akun MySQL provider — nilai produksi ditandai NOT VERIFIED.
+  const envLimit = parseInt(env.MYSQL_CONNECTION_LIMIT ?? "50", 10)
+  const connectionLimit =
+    Number.isFinite(envLimit) && envLimit > 0 ? Math.min(envLimit, 500) : 50
+
+  const envQueueLimit = parseInt(env.MYSQL_QUEUE_LIMIT ?? "5000", 10)
+  const queueLimit =
+    Number.isFinite(envQueueLimit) && envQueueLimit > 0 ? envQueueLimit : 5000
+
+  // P7.5 — Idle connection reaping.
+  // mysql2 HANYA menjalankan reaper idle bila `maxIdle < connectionLimit`.
+  // Default lama (`maxIdle` = connectionLimit = 50) membuat reaper mati sehingga
+  // koneksi idle menumpuk dan tidak pernah ditutup. Di sini `maxIdle` dipisah
+  // dari connectionLimit (default kecil) agar koneksi idle dilepas kembali setelah
+  // `idleTimeout`, TANPA menurunkan `connectionLimit` (kapasitas burst tetap).
+  const envMaxIdle = parseInt(env.MYSQL_MAX_IDLE ?? "", 10)
+  const desiredMaxIdle =
+    Number.isFinite(envMaxIdle) && envMaxIdle >= 0
+      ? envMaxIdle
+      : Math.min(10, Math.max(connectionLimit - 1, 0))
+  const maxIdle = Math.min(desiredMaxIdle, Math.max(connectionLimit - 1, 0))
+
+  const envIdleTimeout = parseInt(env.MYSQL_IDLE_TIMEOUT_MS ?? "60000", 10)
+  const idleTimeout =
+    Number.isFinite(envIdleTimeout) && envIdleTimeout >= 1000
+      ? envIdleTimeout
+      : 60000
+
+  const envConnectTimeout = parseInt(
+    env.MYSQL_CONNECT_TIMEOUT_MS ?? "10000",
+    10
+  )
+  const connectTimeout =
+    Number.isFinite(envConnectTimeout) && envConnectTimeout > 0
+      ? envConnectTimeout
+      : 10000
+
+  return {
+    connectionLimit,
+    maxIdle,
+    idleTimeout,
+    queueLimit,
+    connectTimeout,
+  }
+}
+
 function createPool(): mysql.Pool {
   const host = process.env.MYSQL_HOST ?? "localhost"
   const port = parseInt(process.env.MYSQL_PORT ?? "3306", 10)
@@ -21,15 +89,24 @@ function createPool(): mysql.Pool {
   const password = process.env.MYSQL_PASSWORD ?? ""
   const database = process.env.MYSQL_DATABASE ?? "absen_rohis"
 
-  if (!process.env.MYSQL_DATABASE) {
+  if (process.env.NODE_ENV === "production") {
+    // Fail-safe: production TIDAK boleh jatuh ke fallback kredensial/DB.
+    if (!process.env.MYSQL_DATABASE) {
+      throw new Error(
+        "[DB] MYSQL_DATABASE wajib diisi di environment production."
+      )
+    }
+    if (!process.env.MYSQL_USER) {
+      throw new Error("[DB] MYSQL_USER wajib diisi di environment production.")
+    }
+  } else if (!process.env.MYSQL_DATABASE) {
     console.warn(
       "[DB] MYSQL_DATABASE tidak diset, menggunakan default 'absen_rohis'"
     )
   }
 
-  const envLimit = parseInt(process.env.MYSQL_CONNECTION_LIMIT ?? "50", 10)
-  const connectionLimit =
-    Number.isFinite(envLimit) && envLimit > 0 ? Math.min(envLimit, 200) : 50
+  const { connectionLimit, maxIdle, idleTimeout, queueLimit, connectTimeout } =
+    resolvePoolConfig()
 
   const newPool = mysql.createPool({
     host,
@@ -39,9 +116,9 @@ function createPool(): mysql.Pool {
     database,
     waitForConnections: true,
     connectionLimit,
-    maxIdle: Math.min(connectionLimit, 20),
-    idleTimeout: 60000,
-    queueLimit: 500,
+    maxIdle,
+    idleTimeout,
+    queueLimit,
     enableKeepAlive: true,
     keepAliveInitialDelay: 10000,
     timezone: "+07:00", // WIB
@@ -49,10 +126,14 @@ function createPool(): mysql.Pool {
     supportBigNumbers: true,
     bigNumberStrings: false,
     charset: "utf8mb4",
-    connectTimeout: 10000,
+    connectTimeout,
   })
 
-  console.log(`[DB] Pool koneksi MySQL dibuat untuk database: ${database}`)
+  console.log(
+    `[DB] Pool MySQL dibuat: db=${database}, connectionLimit=${connectionLimit}, ` +
+      `maxIdle=${maxIdle}, idleTimeout=${idleTimeout}ms, ` +
+      `queueLimit=${queueLimit}, connectTimeout=${connectTimeout}ms`
+  )
   return newPool
 }
 
@@ -89,6 +170,32 @@ export async function queryOne<T = Record<string, unknown>>(
 ): Promise<T | null> {
   const rows = await query<T[]>(sql, params)
   return Array.isArray(rows) && rows.length > 0 ? rows[0] : null
+}
+
+/**
+ * Jalankan beberapa query dalam satu transaksi MySQL pada SATU koneksi.
+ * BEGIN → fn(conn) → COMMIT; jika fn melempar error → ROLLBACK.
+ * Koneksi selalu dilepas (release) melalui finally.
+ */
+export async function withTransaction<T>(
+  fn: (conn: mysql.PoolConnection) => Promise<T>
+): Promise<T> {
+  const conn = await getPool().getConnection()
+  try {
+    await conn.beginTransaction()
+    const result = await fn(conn)
+    await conn.commit()
+    return result
+  } catch (err) {
+    try {
+      await conn.rollback()
+    } catch (rollbackErr) {
+      console.error("[DB] ROLLBACK gagal:", rollbackErr)
+    }
+    throw err
+  } finally {
+    conn.release()
+  }
 }
 
 /** Escape identifier (nama tabel / kolom). Minimal escaping, hanya izinkan [a-zA-Z0-9_]. */

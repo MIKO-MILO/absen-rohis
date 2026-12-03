@@ -4,9 +4,15 @@ import {
   SESSION_COOKIE_NAME,
   shouldRedirectToMaintenance,
 } from "./lib/auth-server"
+import { verifyCsrfOrigin } from "./lib/csrf"
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl
+
+  if (pathname.startsWith("/api/")) {
+    const csrfError = verifyCsrfOrigin(request)
+    if (csrfError) return csrfError
+  }
 
   const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value
   const session = sessionCookie
@@ -50,7 +56,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 export const config = {
   matcher: [
     "/admin/:path*",
-    "/api/admin/:path*",
+    "/api/:path*",
     "/user/:path*",
     "/rohis/:path*",
     "/maintenance",

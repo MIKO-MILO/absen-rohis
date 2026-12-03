@@ -2,8 +2,12 @@ import { NextResponse, NextRequest } from "next/server"
 import { createClient } from "@/lib/supabaseServer"
 import { requireSuperadminSession } from "@/lib/auth-server"
 import { createAuditLog } from "@/lib/audit-log"
+import { emergencyModeResponseIfActive } from "@/lib/cost-guard"
 
 export async function POST(req: NextRequest) {
+  // Emergency gate: cleanup job hanya mengonsumsi resource, aman untuk dibatasi.
+  const emergencyResp = emergencyModeResponseIfActive(req)
+  if (emergencyResp) return emergencyResp
   try {
     // 1. Authorization: Superadmin-only
     const actor = await requireSuperadminSession()
@@ -61,7 +65,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         error: "Gagal menjalankan cleanup database",
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
     )

@@ -1,33 +1,31 @@
 import { NextResponse } from "next/server"
+import { hashPassword, isHashedPassword } from "@/lib/password"
 import { createClient } from "@/lib/supabaseServer"
 import { requireAdminSession } from "@/lib/auth-server"
 import type { Database } from "@/lib/supabase-types"
 import { createAuditLog } from "@/lib/audit-log"
 import { withRequestMetrics } from "@/lib/request-metrics"
+import { handleRouteError } from "@/lib/api-errors"
+
+const PUBLIC_ADMIN_COLUMNS = `id, username, nama, role, created_at`
 
 export const GET = withRequestMetrics(async function GET() {
   try {
     await requireAdminSession()
     const supabase = await createClient()
-    const { data, error } = await supabase.from("admin").select("*")
+    const { data, error } = await supabase.from("admin").select(PUBLIC_ADMIN_COLUMNS)
 
     if (error) {
       console.error("SUPABASE ERROR:", error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json(
+        { error: "Internal Server Error" },
+        { status: 500 }
+      )
     }
 
     return NextResponse.json((data ?? []) as unknown[])
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/admin GET]", error)
   }
 })
 
@@ -46,15 +44,23 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       )
     }
 
+    const hashedPassword = isHashedPassword(password)
+      ? password
+      : await hashPassword(password)
+
     const supabase = await createClient()
     const { data, error } = await supabase
       .from("admin")
-      .insert({ username, password, nama, role })
-      .select()
+      .insert({ username, password: hashedPassword, nama, role })
+      .select(PUBLIC_ADMIN_COLUMNS)
       .single()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/admin POST] Insert error:", error)
+      return NextResponse.json(
+        { error: "Gagal menambahkan admin" },
+        { status: 500 }
+      )
     }
 
     await createAuditLog({
@@ -67,13 +73,6 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
 
     return NextResponse.json(data)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error(error)
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 })
+    return handleRouteError("[api/admin POST]", error)
   }
 })

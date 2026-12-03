@@ -9,6 +9,7 @@ export interface CostSafetyConfig {
     loginPerMin: number
     sensitivePerMin: number
     qrScanPerMin: number
+    qrStatusPerMin: number
     systemMonitoringPerMin: number
   }
   pagination: {
@@ -42,6 +43,7 @@ export const COST_SAFETY: CostSafetyConfig = {
     loginPerMin: envInt("RATE_LIMIT_LOGIN", 5),
     sensitivePerMin: envInt("RATE_LIMIT_SENSITIVE", 10),
     qrScanPerMin: envInt("RATE_LIMIT_QR_SCAN", 30),
+    qrStatusPerMin: envInt("RATE_LIMIT_QR_STATUS", 60),
     systemMonitoringPerMin: envInt("RATE_LIMIT_SYSTEM_MONITORING", 30),
   },
   pagination: {
@@ -61,8 +63,10 @@ export const COST_SAFETY: CostSafetyConfig = {
 }
 
 export function clampPageSize(pageSize: unknown): number {
-  const raw = typeof pageSize === "string" ? parseInt(pageSize, 10) : Number(pageSize)
-  if (!Number.isFinite(raw) || raw <= 0) return COST_SAFETY.pagination.defaultPageSize
+  const raw =
+    typeof pageSize === "string" ? parseInt(pageSize, 10) : Number(pageSize)
+  if (!Number.isFinite(raw) || raw <= 0)
+    return COST_SAFETY.pagination.defaultPageSize
   return Math.min(raw, COST_SAFETY.pagination.maxPageSize)
 }
 
@@ -72,9 +76,15 @@ export function clampPage(page: unknown): number {
   return Math.max(1, Math.floor(raw))
 }
 
-export function safePagination(sp: URLSearchParams): { page: number; pageSize: number; offset: number } {
+export function safePagination(sp: URLSearchParams): {
+  page: number
+  pageSize: number
+  offset: number
+} {
   const page = clampPage(sp.get("page"))
-  const pageSize = clampPageSize(sp.get("limit") ?? sp.get("perPage") ?? sp.get("pageSize"))
+  const pageSize = clampPageSize(
+    sp.get("limit") ?? sp.get("perPage") ?? sp.get("pageSize")
+  )
   const offset = (page - 1) * pageSize
   return { page, pageSize, offset }
 }

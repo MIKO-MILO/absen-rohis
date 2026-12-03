@@ -7,14 +7,7 @@ import {
   checkMemoryRateLimitPreset,
   rateLimitErrorResponse,
 } from "@/lib/rate-limit"
-
-function toWIBLocalDateString(d: Date): string {
-  const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000)
-  const yyyy = wib.getUTCFullYear()
-  const mm = String(wib.getUTCMonth() + 1).padStart(2, "0")
-  const dd = String(wib.getUTCDate()).padStart(2, "0")
-  return `${yyyy}-${mm}-${dd}`
-}
+import { toWIBLocalDateString } from "@/lib/qr-time"
 
 export const GET = withRequestMetrics(async function GET(req: Request) {
   try {

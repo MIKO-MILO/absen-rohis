@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server"
+import { hashPassword, isHashedPassword } from "@/lib/password"
 import { createClient } from "@/lib/supabaseServer"
 import { requireAdminSession } from "@/lib/auth-server"
 import type { AdminRow, AdminUpdate } from "@/lib/app-types"
 import { withRequestMetrics } from "@/lib/request-metrics"
 import { createAuditLog } from "@/lib/audit-log"
 import type { Database } from "@/lib/supabase-types"
+import { handleRouteError, handleAuthError, jsonError } from "@/lib/api-errors"
+
+const PUBLIC_ADMIN_COLUMNS = `id, username, nama, role, created_at, updated_at`
 
 export const GET = withRequestMetrics(async function GET(
   _req: Request,
@@ -20,12 +24,16 @@ export const GET = withRequestMetrics(async function GET(
     const supabase = await createClient()
     const { data, error } = await supabase
       .from("admin")
-      .select("*")
+      .select(PUBLIC_ADMIN_COLUMNS)
       .eq("id", targetId)
       .maybeSingle()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/admin/:id GET] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal mengambil data admin" },
+        { status: 500 }
+      )
     }
 
     if (!data) {
@@ -37,17 +45,7 @@ export const GET = withRequestMetrics(async function GET(
 
     return NextResponse.json(data as unknown as AdminRow)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("GET Admin error:", error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/admin/:id GET]", error)
   }
 })
 
@@ -76,19 +74,25 @@ export const PUT = withRequestMetrics(async function PUT(
 
     const supabase = await createClient()
     const updateData: AdminUpdate = { username, nama, role: roleEnum }
-    if (password) {
-      updateData.password = password
+    if (typeof password === "string" && password.length > 0) {
+      updateData.password = isHashedPassword(password)
+        ? password
+        : await hashPassword(password)
     }
 
     const { data, error } = await supabase
       .from("admin")
       .update(updateData)
       .eq("id", targetId)
-      .select()
+      .select(PUBLIC_ADMIN_COLUMNS)
       .single()
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/admin/:id PUT] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal memperbarui admin" },
+        { status: 500 }
+      )
     }
 
     if (!data) {
@@ -108,14 +112,10 @@ export const PUT = withRequestMetrics(async function PUT(
 
     return NextResponse.json(data as unknown as AdminRow)
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
+    const authErr = handleAuthError(error)
+    if (authErr) return authErr
     console.error("PUT Admin error:", error)
-    return NextResponse.json({ error: "Invalid request" }, { status: 400 })
+    return jsonError(400, "Invalid request")
   }
 })
 
@@ -190,8 +190,11 @@ export const DELETE = withRequestMetrics(async function DELETE(
     const { error } = await supabase.from("admin").delete().eq("id", targetId)
 
     if (error) {
-      console.error("Supabase delete error:", error)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      console.error("[api/admin/:id DELETE] DB error:", error)
+      return NextResponse.json(
+        { error: "Gagal menghapus admin" },
+        { status: 500 }
+      )
     }
 
     await createAuditLog({
@@ -204,15 +207,6 @@ export const DELETE = withRequestMetrics(async function DELETE(
 
     return NextResponse.json({ message: "Admin deleted successfully" })
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("DELETE Admin error:", error)
-    const message =
-      error instanceof Error ? error.message : "Internal server error"
-    return NextResponse.json({ error: message }, { status: 500 })
+    return handleRouteError("[api/admin/:id DELETE]", error)
   }
 })

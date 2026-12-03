@@ -224,14 +224,17 @@ function BarChart({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default function DashboardPage() {
   const router = useRouter()
-  const [data, setData] = useState<SiswaRecord[]>([])
+  // 10 absensi terbaru untuk panel "Absen Terbaru".
+  const [recent, setRecent] = useState<SiswaRecord[]>([])
+  // Agregasi harian (hadir/berhalangan per tanggal) dari /api/absensi/summary.
+  const [dailyStats, setDailyStats] = useState<
+    { tanggal: string; hadir: number; berhalangan: number }[]
+  >([])
+  // Agregasi hari ini per kelas (hadir + berhalangan) dari /api/absensi/summary.
+  const [perKelasToday, setPerKelasToday] = useState<
+    { kelas: string; hadir: number }[]
+  >([])
   const [allUsers, setAllUsers] = useState<UserRecord[]>([])
-  const [, setAllAdmins] = useState<
-    { id: number; nama: string; role?: string }[]
-  >([])
-  const [, setAllPanitia] = useState<
-    { id: number; nama: string; divisi?: string }[]
-  >([])
   const [classesList, setClassesList] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [checkingSession, setCheckingSession] = useState(true)
@@ -280,21 +283,13 @@ export default function DashboardPage() {
             .filter((k) => k && k !== "—")
             .sort()
 
+    // Jumlah hadir (hadir + berhalangan) hari ini per kelas, dari agregasi SQL.
+    const hadirByKelas = new Map(perKelasToday.map((r) => [r.kelas, r.hadir]))
+
     return classes
       .map((c) => {
-        const usersInClass = allUsers.filter((u) => u.kelas === c)
-        const total = usersInClass.length
-
-        // Find attendance for these users today
-        const userNises = new Set(usersInClass.map((u) => u.nis))
-        const todayRecordsInClass = data.filter(
-          (r) => r.tanggal === todayStr && userNises.has(r.nis)
-        )
-
-        const hadirCount = todayRecordsInClass.filter(
-          (r) => r.status === "hadir" || r.status === "berhalangan"
-        ).length
-
+        const total = allUsers.filter((u) => u.kelas === c).length
+        const hadirCount = hadirByKelas.get(c) ?? 0
         const tidakHadirCount = total - hadirCount
 
         return {
@@ -306,7 +301,7 @@ export default function DashboardPage() {
         }
       })
       .sort((a, b) => b.pct - a.pct)
-  }, [classesList, allUsers, data, todayStr])
+  }, [classesList, allUsers, perKelasToday])
 
   const totalClassPages = Math.max(
     1,
@@ -316,6 +311,9 @@ export default function DashboardPage() {
   // ─── Chart Data (Fridays or This Week) ───
   const chartData = useMemo(() => {
     const now = new Date()
+
+    // Lookup agregasi harian dari SQL (tanggal → hadir/berhalangan).
+    const dailyByDate = new Map(dailyStats.map((r) => [r.tanggal, r] as const))
 
     const dates: Date[] = []
 
@@ -354,12 +352,9 @@ export default function DashboardPage() {
         weekday: "short",
         day: "numeric",
       })
-      const hadirCount = data.filter(
-        (r) => r.tanggal === dateStr && r.status === "hadir"
-      ).length
-      const berhalanganCount = data.filter(
-        (r) => r.tanggal === dateStr && r.status === "berhalangan"
-      ).length
+      const agg = dailyByDate.get(dateStr)
+      const hadirCount = agg?.hadir ?? 0
+      const berhalanganCount = agg?.berhalangan ?? 0
       // Same logic as stats today: total students minus (hadir + berhalangan)
       const tidakCount = allUsers.length - (hadirCount + berhalanganCount)
 
@@ -373,7 +368,7 @@ export default function DashboardPage() {
     })
 
     return result
-  }, [data, showFridaysOnly, allUsers])
+  }, [dailyStats, showFridaysOnly, allUsers])
 
   const getHari = (tanggal: string) => {
     if (!tanggal || tanggal === "—") return "—"
@@ -398,29 +393,64 @@ export default function DashboardPage() {
       }
     }
 
+    // Rentang tanggal dashboard: cukup bulan berjalan + minggu berjalan
+    // (mode "Minggu Ini" bisa melintasi batas bulan). Statistik dihitung di
+    // database via /api/absensi/summary (GROUP BY), bukan dengan menarik seluruh
+    // riwayat absensi ke browser.
+    const pad2 = (n: number) => String(n).padStart(2, "0")
+    const dstr = (d: Date) =>
+      `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+    const now = new Date()
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+    const dow = now.getDay() // 0 = Minggu ... 6 = Sabtu
+    const weekStart = new Date(now)
+    weekStart.setDate(now.getDate() - (dow === 0 ? 6 : dow - 1))
+    const weekEnd = new Date(weekStart)
+    weekEnd.setDate(weekStart.getDate() + 6)
+    const rangeStart = weekStart < monthStart ? weekStart : monthStart
+    const rangeEnd = weekEnd > monthEnd ? weekEnd : monthEnd
+
     const fetchData = async () => {
       try {
-        const [absensiJson, usersJson, classesJson, adminsJson, panitiaJson] =
+        const [summaryJson, usersJson, classesJson, recentJson] =
           await Promise.all([
-            fetchJsonSafe("/api/absensi"),
+            // Agregasi di DB: hanya ringkasan harian + per-kelas hari ini,
+            // bukan ribuan baris absensi (lihat P7.4).
+            fetchJsonSafe(
+              `/api/absensi/summary?from=${dstr(rangeStart)}&to=${dstr(
+                rangeEnd
+              )}&today=${todayStr}`
+            ),
             fetchJsonSafe("/api/users"),
             fetchJsonSafe("/api/classes"),
-            fetchJsonSafe("/api/admin"),
-            fetchJsonSafe("/api/panitia"),
+            // Hanya 10 baris terbaru untuk panel "Absen Terbaru".
+            fetchJsonSafe("/api/absensi?page=1&limit=10"),
           ])
 
         if (!isMounted) return
 
         setAllUsers(Array.isArray(usersJson) ? usersJson : [])
-        setAllAdmins(Array.isArray(adminsJson) ? adminsJson : [])
-        setAllPanitia(Array.isArray(panitiaJson) ? panitiaJson : [])
         if (classesJson && classesJson.classes) {
           setClassesList(classesJson.classes)
         }
 
-        const formatted = (
-          Array.isArray(absensiJson) ? absensiJson : ([] as AbsensiResponse[])
-        ).map((r): SiswaRecord => {
+        const summary = summaryJson as {
+          daily?: { tanggal: string; hadir: number; berhalangan: number }[]
+          perKelasToday?: { kelas: string; hadir: number }[]
+        } | null
+        setDailyStats(Array.isArray(summary?.daily) ? summary.daily : [])
+        setPerKelasToday(
+          Array.isArray(summary?.perKelasToday) ? summary.perKelasToday : []
+        )
+
+        const recentRows: AbsensiResponse[] = Array.isArray(recentJson)
+          ? (recentJson as AbsensiResponse[])
+          : Array.isArray((recentJson as { data?: AbsensiResponse[] })?.data)
+            ? (recentJson as { data: AbsensiResponse[] }).data
+            : []
+
+        const formatted = recentRows.map((r): SiswaRecord => {
           let rawStatus = (r.status || "").trim().toLowerCase()
           if (rawStatus === "tidak hadir") rawStatus = "tidak_hadir"
           const tanggal = r.tanggal ?? "—"
@@ -437,7 +467,7 @@ export default function DashboardPage() {
               : "tidak_hadir") as Status,
           }
         })
-        setData(formatted)
+        setRecent(formatted)
       } catch (err: unknown) {
         console.error(err)
       } finally {
@@ -449,7 +479,7 @@ export default function DashboardPage() {
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [todayStr])
 
   if (checkingSession) {
     return (
@@ -586,9 +616,7 @@ export default function DashboardPage() {
               {classStats.length > 0 && (
                 <div className="flex items-center gap-1">
                   <button
-                    onClick={() =>
-                      setClassPage((p) => Math.max(0, p - 1))
-                    }
+                    onClick={() => setClassPage((p) => Math.max(0, p - 1))}
                     disabled={classPage === 0}
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label="Halaman sebelumnya"
@@ -600,9 +628,7 @@ export default function DashboardPage() {
                   </span>
                   <button
                     onClick={() =>
-                      setClassPage((p) =>
-                        Math.min(totalClassPages - 1, p + 1)
-                      )
+                      setClassPage((p) => Math.min(totalClassPages - 1, p + 1))
                     }
                     disabled={classPage >= totalClassPages - 1}
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
@@ -683,7 +709,7 @@ export default function DashboardPage() {
             </button>
           </div>
           <div className="divide-y divide-border/50">
-            {data.slice(0, 10).map((r) => (
+            {recent.map((r) => (
               <div
                 key={r.id}
                 className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-muted/60"

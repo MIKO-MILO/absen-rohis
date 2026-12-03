@@ -6,6 +6,7 @@ import {
 } from "@/lib/auth-server"
 import type { Database } from "@/lib/supabase-types"
 import { createAuditLog } from "@/lib/audit-log"
+import { hashPassword } from "@/lib/password"
 
 type PanitiaInsert =
   Database["public"]["Tables"]["panitia"]["Insert"]
@@ -120,7 +121,7 @@ export async function POST(req: NextRequest) {
       email: `divisi_${divisi
         .toLowerCase()
         .replace(/\s+/g, "_")}@rohis.id`,
-      password: "divisi_default",
+      password: await hashPassword("divisi_default"),
       jenis_kelamin: "L",
     }
 

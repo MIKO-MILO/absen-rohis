@@ -67,6 +67,8 @@ export interface QrTokenRow {
   id: number
   token: string | null
   aktif: boolean | null
+  claimed_by_user_id: number | null
+  claimed_at: string | null
   panitia_id: number | null
   expired_at: string | null
   is_simulation: boolean | null

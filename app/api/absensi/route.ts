@@ -9,6 +9,7 @@ import {
   checkMemoryRateLimitPreset,
   rateLimitErrorResponse,
 } from "@/lib/rate-limit"
+import { handleRouteError } from "@/lib/api-errors"
 
 import {
   costGuardObserveRequest,
@@ -37,14 +38,24 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
       suffix: String(session.id),
     })
     if (!rl.allowed) return rateLimitErrorResponse(rl.resetAt)
-    
+
     return withRequestDeduplication(req, session.id, async () => {
       const { searchParams } = new URL(req.url)
       const user_id = searchParams.get("user_id")
       const panitia_id = searchParams.get("panitia_id")
       const tanggal = searchParams.get("tanggal")
+      const from = searchParams.get("from")
+      const to = searchParams.get("to")
       const sholat = searchParams.get("sholat")
       const status = searchParams.get("status")
+
+      const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+      if (from && !DATE_RE.test(from)) {
+        return NextResponse.json({ error: "from tidak valid" }, { status: 400 })
+      }
+      if (to && !DATE_RE.test(to)) {
+        return NextResponse.json({ error: "to tidak valid" }, { status: 400 })
+      }
 
       const wantsPagination =
         searchParams.has("page") ||
@@ -69,7 +80,10 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
       } else if (user_id) {
         const targetUserId = Number(user_id)
         if (!Number.isInteger(targetUserId)) {
-          return NextResponse.json({ error: "user_id tidak valid" }, { status: 400 })
+          return NextResponse.json(
+            { error: "user_id tidak valid" },
+            { status: 400 }
+          )
         }
         countQuery = countQuery.eq("user_id", targetUserId)
         listQuery = listQuery.eq("user_id", targetUserId)
@@ -77,7 +91,10 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
       if (panitia_id) {
         const pid = Number(panitia_id)
         if (!Number.isInteger(pid)) {
-          return NextResponse.json({ error: "panitia_id tidak valid" }, { status: 400 })
+          return NextResponse.json(
+            { error: "panitia_id tidak valid" },
+            { status: 400 }
+          )
         }
         countQuery = countQuery.eq("panitia_id", pid)
         listQuery = listQuery.eq("panitia_id", pid)
@@ -86,22 +103,44 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
         countQuery = countQuery.eq("tanggal", tanggal)
         listQuery = listQuery.eq("tanggal", tanggal)
       }
+      // Rentang tanggal (opsional) untuk membatasi payload tanpa mengambil
+      // seluruh riwayat — dipakai dashboard (bulan/minggu berjalan). Additif:
+      // parameter lama tetap berfungsi.
+      if (from) {
+        countQuery = countQuery.gte("tanggal", from)
+        listQuery = listQuery.gte("tanggal", from)
+      }
+      if (to) {
+        countQuery = countQuery.lte("tanggal", to)
+        listQuery = listQuery.lte("tanggal", to)
+      }
       void sholat
       if (status) {
         countQuery = countQuery.eq("status", status)
         listQuery = listQuery.eq("status", status)
       }
 
+      // Urutan deterministik: tambah `id` sebagai tie-breaker agar pagination
+      // tidak menghasilkan baris hilang/duplikat saat (tanggal, waktu) kembar.
       listQuery = listQuery
         .order("tanggal", { ascending: false })
         .order("waktu", { ascending: false })
+        .order("id", { ascending: false })
 
       if (wantsPagination) {
         const { page, pageSize, offset } = safePagination(searchParams)
         listQuery = listQuery.range(offset, offset + pageSize - 1)
-        const { count, error: countErr } = await withSlowQuerySampling("absensi-get-count", "select", () => countQuery)
+        const { count, error: countErr } = await withSlowQuerySampling(
+          "absensi-get-count",
+          "select",
+          () => countQuery
+        )
         if (countErr) throw countErr
-        const { data, error: listErr } = await withSlowQuerySampling("absensi-get-list", "select", () => listQuery)
+        const { data, error: listErr } = await withSlowQuerySampling(
+          "absensi-get-list",
+          "select",
+          () => listQuery
+        )
         if (listErr) throw listErr
         const typedData = (data ?? []) as unknown as AbsensiWithUserSummary[]
         return NextResponse.json({
@@ -114,26 +153,23 @@ export const GET = withRequestMetrics(async function GET(req: NextRequest) {
       }
 
       listQuery = listQuery.limit(HARD_LIST_LIMIT)
-      const { data, error } = await withSlowQuerySampling("absensi-get-list-nopage", "select", () => listQuery)
+      const { data, error } = await withSlowQuerySampling(
+        "absensi-get-list-nopage",
+        "select",
+        () => listQuery
+      )
       if (error) {
         console.error("SUPABASE ERROR [absensi GET]:", error)
-        return NextResponse.json({ error: error.message }, { status: 500 })
+        return NextResponse.json(
+          { error: "Internal Server Error" },
+          { status: 500 }
+        )
       }
       const typedData = (data ?? []) as unknown as AbsensiWithUserSummary[]
       const cappedData = capResponseItems(typedData, "absensi-get")
       return NextResponse.json(cappedData)
     })
   } catch (error) {
-    if (error instanceof Error && error.message === "Unauthorized") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
-    if (error instanceof Error && error.message === "Forbidden") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 })
-    }
-    console.error("[api/absensi GET]", error)
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
-    )
+    return handleRouteError("[api/absensi GET]", error)
   }
 })

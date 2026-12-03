@@ -46,7 +46,10 @@ async function fetchGlobalConfigFromDb(): Promise<TestConfig> {
     if (!isJsonObject(parsed)) return DEFAULT_CONFIG
     const configObj = parsed as unknown as Partial<TestConfig>
     return { ...DEFAULT_CONFIG, ...configObj }
-  } catch {
+  } catch (err) {
+    // Jangan senyap: config korup/DB gagal harus terlihat di log, tapi
+    // tetap fallback ke cache/aman agar request tidak gagal total.
+    console.warn("[server-config] Gagal memuat config, memakai fallback:", err)
     return cachedConfig ?? DEFAULT_CONFIG
   }
 }

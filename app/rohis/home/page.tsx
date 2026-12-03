@@ -272,9 +272,6 @@ export default function AbsenSholatPage() {
       try {
         const session: PanitiaSession & { role?: string } =
           JSON.parse(sessionStr)
-        console.log("[PANITIA HOME] Parsed session:", session)
-        console.log("[PANITIA HOME] session.divisi:", session.divisi)
-        console.log("[PANITIA HOME] session.role:", session.role)
 
         const isAdminUser =
           session.role === "admin" || session.role === "superadmin"

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -156,11 +157,15 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier, password }),
-      })
+      const res = await fetchWithTimeout(
+        "/api/auth/login",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, password }),
+        },
+        12000
+      )
 
       const result = await res.json()
 
@@ -176,9 +181,6 @@ export default function LoginPage() {
       // menyimpan identitas baru agar akun sebelumnya tidak ikut terbaca.
       clearSessionCache()
       clearAllLocalStorageSessions()
-
-      console.log("[LOGIN PAGE] Full API response:", result)
-      console.log("[LOGIN PAGE] User object from response:", result.user)
 
       // Tentukan key session berdasarkan role
       const sessionKey =

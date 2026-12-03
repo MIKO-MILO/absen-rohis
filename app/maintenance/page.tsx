@@ -28,7 +28,7 @@ export default function MaintenancePage() {
         setIsChecking(false)
       }
     }
-    checkSession()
+    checkSession() 
   }, [])
 
   if (isChecking) {

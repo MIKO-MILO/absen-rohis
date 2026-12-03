@@ -38,6 +38,28 @@ interface TrendBucket {
   totalResponseTime: number
 }
 
+interface ResourceInfo {
+  uptimeSeconds: number
+  timestamp: string
+  memory: {
+    rssMb: number
+    heapUsedMb: number
+    heapTotalMb: number
+    externalMb: number
+  }
+  eventLoop: {
+    meanLagMs: number | null
+    maxLagMs: number | null
+  }
+  mysqlPool: {
+    connectionLimit: number | null
+    totalConnections: number | null
+    idleConnections: number | null
+    activeConnections: number | null
+    queuedRequests: number | null
+  }
+}
+
 interface Overview {
   range: Range
   stats: {
@@ -57,6 +79,7 @@ interface Overview {
   mostErrorEndpoints: TopEP[]
   requestTrend: TrendBucket[]
   systemStatus: "HEALTHY" | "DEGRADED" | "CRITICAL"
+  resources?: ResourceInfo
   generatedAt: string
 }
 
@@ -77,6 +100,16 @@ const REFRESH_MS = 45_000 // 45s, sesuai requirement "30-60 detik"
 
 function fmtId(v: number): string {
   return v.toLocaleString("id-ID")
+}
+
+function fmtUptime(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds))
+  const d = Math.floor(s / 86400)
+  const h = Math.floor((s % 86400) / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  if (d > 0) return `${d}h ${h}j`
+  if (h > 0) return `${h}j ${m}m`
+  return `${m}m`
 }
 
 export default function SystemMonitoringOverviewPage() {
@@ -167,6 +200,7 @@ export default function SystemMonitoringOverviewPage() {
   const errorEps = data?.mostErrorEndpoints ?? []
   const stats = data?.stats
   const comparison = data?.comparison
+  const resources = data?.resources
 
   const changePositive = useMemo(
     () => (comparison ? comparison.changePct >= 0 : true),
@@ -276,6 +310,105 @@ export default function SystemMonitoringOverviewPage() {
             }
           />
         </div>
+
+        {/* ── System Resources (per instance) ── */}
+        {resources && (
+          <Card className="border-slate-200 dark:border-slate-700">
+            <CardHeader>
+              <CardTitle className="text-lg font-semibold">
+                System Resources
+              </CardTitle>
+              <CardDescription>
+                Metrik proses Node.js &amp; connection pool MySQL (per
+                instance).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+                <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Uptime
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-slate-800 tabular-nums dark:text-slate-100">
+                    {fmtUptime(resources.uptimeSeconds)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Memory (RSS)
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-slate-800 tabular-nums dark:text-slate-100">
+                    {resources.memory.rssMb} MB
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    heap {resources.memory.heapUsedMb} MB
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Event Loop Lag
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-1 text-lg font-semibold tabular-nums",
+                      resources.eventLoop.meanLagMs !== null &&
+                        resources.eventLoop.meanLagMs > 50
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-slate-800 dark:text-slate-100"
+                    )}
+                  >
+                    {resources.eventLoop.meanLagMs === null
+                      ? "—"
+                      : `${resources.eventLoop.meanLagMs} ms`}
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    max{" "}
+                    {resources.eventLoop.maxLagMs === null
+                      ? "—"
+                      : `${resources.eventLoop.maxLagMs} ms`}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    MySQL Aktif
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-slate-800 tabular-nums dark:text-slate-100">
+                    {resources.mysqlPool.activeConnections ?? "—"}
+                    <span className="text-sm text-slate-400">
+                      /{resources.mysqlPool.connectionLimit ?? "—"}
+                    </span>
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    total {resources.mysqlPool.totalConnections ?? "—"}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    MySQL Idle
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-slate-800 tabular-nums dark:text-slate-100">
+                    {resources.mysqlPool.idleConnections ?? "—"}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Antrean Pool
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-1 text-lg font-semibold tabular-nums",
+                      (resources.mysqlPool.queuedRequests ?? 0) > 0
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-slate-800 dark:text-slate-100"
+                    )}
+                  >
+                    {resources.mysqlPool.queuedRequests ?? "—"}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* ── Request Trend Chart ── */}
         <Card className="border-slate-200 dark:border-slate-700">

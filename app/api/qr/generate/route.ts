@@ -79,10 +79,7 @@ export const POST = withRequestMetrics(async function POST(req: NextRequest) {
     }
     console.error("Generate QR error:", error)
     return NextResponse.json(
-      {
-        error: "Gagal generate QR Code",
-        details: error instanceof Error ? error.message : String(error),
-      },
+      { error: "Gagal generate QR Code" },
       { status: 500 }
     )
   }

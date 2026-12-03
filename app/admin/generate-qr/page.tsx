@@ -31,6 +31,10 @@ const DZUHUR = {
 }
 const DURASI_OPTIONS = [1, 2, 5, 7]
 
+// Interval polling status QR. Dinaikkan dari 1s → 3s untuk menghemat CPU/DB;
+// deteksi "QR sudah dipakai" tetap terjadi dalam ≤3 detik.
+const QR_STATUS_POLL_MS = 3000
+
 function pad(n: number) {
   return String(n).padStart(2, "0")
 }
@@ -71,13 +75,12 @@ export default function GenerateQRPage() {
   const mins = Math.floor(secondsLeft / 60)
   const secs = secondsLeft % 60
 
-  // Polling: untuk panitia, cek status QR aktif setiap 1 detik.
+  // Polling: untuk panitia, cek status QR aktif setiap 3 detik.
   // Trigger redirect jika:
   //   a) aktif === false  ATAU
   //   b) used_by_absensi === true  ATAU
-  //   c) absensi_count_after_qr > 0  ATAU
-  //   d) absensi_count_today > 0
-  // Dengan 4 lapis trigger ini pasti ke-detect meskipun update `aktif` gagal.
+  //   c) absensi_count_after_qr > 0
+  // Dengan 3 lapis trigger ini pasti ke-detect meskipun update `aktif` gagal.
   const scanPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const isFetchingRef = useRef(false)
   const [pollingBadge, setPollingBadge] = useState<string>("")
@@ -85,18 +88,15 @@ export default function GenerateQRPage() {
     if (scanPollRef.current) clearInterval(scanPollRef.current)
     if (!session) return
 
-    console.log("[GENERATE QR] Polling dimulai untuk session.id=", session.id)
     scanPollRef.current = setInterval(async () => {
       if (isFetchingRef.current) return
+      // Lewati polling saat tab tidak aktif untuk menghemat CPU/DB.
+      if (typeof document !== "undefined" && document.hidden) return
       try {
         isFetchingRef.current = true
-        console.log(
-          "[GENERATE QR] Polling /api/qr/status?id=" + session.id + "..."
-        )
         const res = await fetch(`/api/qr/status?id=${session.id}`, {
           credentials: "include",
         })
-        console.log("[GENERATE QR] Polling status:", res.status, "ok?", res.ok)
         if (res.status === 401 || res.status === 403) {
           if (scanPollRef.current) clearInterval(scanPollRef.current)
           window.location.href = "/admin"
@@ -109,7 +109,6 @@ export default function GenerateQRPage() {
         }
         if (res.ok) {
           const payload = await res.json()
-          console.log("[GENERATE QR] Polling payload:", payload)
 
           setPollingBadge(
             `aktif:${payload.db_aktif ?? "?"} | count:${
@@ -124,13 +123,6 @@ export default function GenerateQRPage() {
               payload.absensi_count_after_qr > 0)
 
           if (used) {
-            console.log(
-              "[GENERATE QR] TRIGGER REDIRECT (payload.aktif=",
-              payload.aktif,
-              ", absensi_count_after_qr=",
-              payload.absensi_count_after_qr,
-              ") → ke /admin"
-            )
             if (scanPollRef.current) clearInterval(scanPollRef.current)
             window.location.href = "/admin"
           }
@@ -140,7 +132,7 @@ export default function GenerateQRPage() {
       } finally {
         isFetchingRef.current = false
       }
-    }, 1000)
+    }, QR_STATUS_POLL_MS)
 
     return () => {
       if (scanPollRef.current) clearInterval(scanPollRef.current)

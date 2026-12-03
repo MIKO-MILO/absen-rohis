@@ -1,10 +1,12 @@
-import { queryOne } from "@/lib/db"
+import { query, queryOne } from "@/lib/db"
+import { hashPassword, verifyPassword } from "@/lib/password"
 import { clearImpersonationCookie, setSessionCookie } from "@/lib/auth-server"
 import { createAuditLog } from "@/lib/audit-log"
 import type { SessionData } from "@/lib/auth-client"
 import { withRequestMetrics } from "@/lib/request-metrics"
 import { checkMemoryRateLimit } from "@/lib/rate-limit"
 import { getClientIp } from "@/lib/request-client"
+import { COST_SAFETY } from "@/lib/cost-safety"
 
 interface AdminLoginRow {
   id: number
@@ -39,12 +41,13 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
 
     const limitResult = checkMemoryRateLimit({
       key: `rate:login:${ip}:${identifier.slice(0, 100).toLowerCase()}`,
-      limit: 5,
+      limit: COST_SAFETY.rateLimit.loginPerMin,
       windowSeconds: 60,
     })
 
+    const loginLimit = COST_SAFETY.rateLimit.loginPerMin
     const headers: Record<string, string> = {
-      "X-RateLimit-Limit": "5",
+      "X-RateLimit-Limit": String(loginLimit),
       "X-RateLimit-Remaining": String(limitResult.remaining),
       "X-RateLimit-Reset": limitResult.resetAt.toISOString(),
     }
@@ -85,7 +88,20 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       )
       if (!userData) return false
       accountFound = true
-      if (userData.password === password) {
+      const { valid, needsRehash } = await verifyPassword(password, userData.password)
+      if (valid) {
+        if (needsRehash) {
+          void hashPassword(password)
+            .then((hashed) =>
+              query(
+                "UPDATE `users` SET `password` = ? WHERE `id` = ? AND `password` = ?",
+                [hashed, userData.id, userData.password]
+              )
+            )
+            .catch((err) =>
+              console.error("[AUTH] Failed to migrate user password hash:", err)
+            )
+        }
         sessionData = {
           id: userData.id,
           nama: userData.nama ?? "",
@@ -105,7 +121,23 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       )
       if (adminData) {
         accountFound = true
-        if (adminData.password === password) {
+        const { valid, needsRehash } = await verifyPassword(
+          password,
+          adminData.password
+        )
+        if (valid) {
+          if (needsRehash) {
+            void hashPassword(password)
+              .then((hashed) =>
+                query(
+                  "UPDATE `admin` SET `password` = ? WHERE `id` = ? AND `password` = ?",
+                  [hashed, adminData.id, adminData.password]
+                )
+              )
+              .catch((err) =>
+                console.error("[AUTH] Failed to migrate admin password hash:", err)
+              )
+          }
           const roleVal = (adminData.role ?? "admin") as "superadmin" | "admin"
           sessionData = {
             id: adminData.id,
@@ -125,7 +157,26 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       )
       if (panitiaData) {
         accountFound = true
-        if (panitiaData.password === password) {
+        const { valid, needsRehash } = await verifyPassword(
+          password,
+          panitiaData.password
+        )
+        if (valid) {
+          if (needsRehash) {
+            void hashPassword(password)
+              .then((hashed) =>
+                query(
+                  "UPDATE `panitia` SET `password` = ? WHERE `id` = ? AND `password` = ?",
+                  [hashed, panitiaData.id, panitiaData.password]
+                )
+              )
+              .catch((err) =>
+                console.error(
+                  "[AUTH] Failed to migrate panitia password hash:",
+                  err
+                )
+              )
+          }
           sessionData = {
             id: panitiaData.id,
             nama: panitiaData.nama ?? "",
@@ -144,7 +195,23 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       )
       if (userByEmail) {
         accountFound = true
-        if (userByEmail.password === password) {
+        const { valid, needsRehash } = await verifyPassword(
+          password,
+          userByEmail.password
+        )
+        if (valid) {
+          if (needsRehash) {
+            void hashPassword(password)
+              .then((hashed) =>
+                query(
+                  "UPDATE `users` SET `password` = ? WHERE `id` = ? AND `password` = ?",
+                  [hashed, userByEmail.id, userByEmail.password]
+                )
+              )
+              .catch((err) =>
+                console.error("[AUTH] Failed to migrate user password hash:", err)
+              )
+          }
           sessionData = {
             id: userByEmail.id,
             nama: userByEmail.nama ?? "",
@@ -196,7 +263,28 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       redirect: redirectUrl,
     })
   } catch (error: unknown) {
-    console.error("Login error:", error)
-    return Response.json({ error: "Terjadi kesalahan server" }, { status: 500 })
+    const isQueueLimit =
+      error instanceof Error && error.message.includes("Queue limit reached")
+
+    if (isQueueLimit) {
+      // DB pool penuh — kembalikan 503 Service Unavailable (bukan 500)
+      return Response.json(
+        { error: "Server sedang sibuk, coba beberapa saat lagi." },
+        { status: 503, headers: { "Retry-After": "2" } }
+      )
+    }
+
+    console.error("[LOGIN API ERROR]")
+    if (error instanceof Error) {
+      console.error("Message:", error.message)
+      console.error("Stack:", error.stack)
+    } else {
+      console.error("Unknown error:", error)
+    }
+
+    return Response.json(
+      { error: "Terjadi kesalahan server" },
+      { status: 500 }
+    )
   }
 })
