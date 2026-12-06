@@ -16,6 +16,7 @@ export interface TestConfig {
   MAINTENANCE_MODE: boolean
   ABSENSI_START_HOUR: number
   ABSENSI_END_HOUR: number
+  MAX_QR_SCAN: number
 }
 
 export const DEFAULT_CONFIG: TestConfig = {
@@ -29,6 +30,7 @@ export const DEFAULT_CONFIG: TestConfig = {
   MAINTENANCE_MODE: false,
   ABSENSI_START_HOUR: 12,
   ABSENSI_END_HOUR: 14,
+  MAX_QR_SCAN: 3,
 }
 
 export function getActiveConfig(): TestConfig {

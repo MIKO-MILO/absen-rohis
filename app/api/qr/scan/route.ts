@@ -47,6 +47,7 @@ interface QRToken {
   is_simulation?: boolean | number
   claimed_by_user_id?: string | number | null
   claimed_at?: string | null
+  scan_count?: number
 }
 
 export const POST = withRequestMetrics(async function POST(req: Request) {
@@ -214,7 +215,7 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
       }
     } else {
       const qrRow = await queryOne<QRToken>(
-        "SELECT `id`, `aktif`, `panitia_id`, `expired_at`, `is_simulation`, `claimed_by_user_id`, `claimed_at` FROM `qr_token` WHERE `token` = ? LIMIT 1",
+        "SELECT `id`, `aktif`, `panitia_id`, `expired_at`, `is_simulation`, `claimed_by_user_id`, `claimed_at`, `scan_count` FROM `qr_token` WHERE `token` = ? LIMIT 1",
         [token]
       )
 
@@ -313,9 +314,10 @@ export const POST = withRequestMetrics(async function POST(req: Request) {
         // Klaim atomik: hanya satu request yang bisa mengubah aktif 1 → 0.
         // Identitas pengklaim disimpan pada operasi atomik yang SAMA, sehingga
         // retry pemilik yang sama dapat dibedakan dari pengguna lain.
+        const maxScan = Math.max(1, Number(config.MAX_QR_SCAN) || 3)
         const [claimResult] = await conn.execute<ResultSetHeader>(
-          "UPDATE `qr_token` SET `aktif` = 0, `claimed_by_user_id` = ?, `claimed_at` = NOW() WHERE `id` = ? AND `aktif` = 1",
-          [targetUserId, Number(qr.id)]
+          "UPDATE `qr_token` SET `scan_count` = `scan_count` + 1, `aktif` = IF(`scan_count` + 1 >= ?, 0, 1), `claimed_by_user_id` = ?, `claimed_at` = NOW() WHERE `id` = ? AND `aktif` = 1 AND `scan_count` < ?",
+          [maxScan, targetUserId, Number(qr.id), maxScan]
         )
         if (!claimResult.affectedRows) {
           claimConflict = true

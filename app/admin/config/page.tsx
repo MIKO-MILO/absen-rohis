@@ -464,6 +464,37 @@ export default function SuperadminConfigPage() {
                 </p>
               </div>
             </div>
+
+            {/* Batas Scan per QR */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border/60 bg-muted/20 p-4">
+              <div>
+                <p className="text-sm font-bold text-foreground">
+                  Maksimal Scan per QR
+                </p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Jumlah maksimal scan yang diizinkan untuk satu token QR (contoh: 3, 5, atau 10).
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={config.MAX_QR_SCAN ?? 3}
+                  onChange={(e) => {
+                    const val = Math.max(1, Math.min(100, Number(e.target.value) || 1))
+                    setConfig((prev) => ({
+                      ...prev,
+                      MAX_QR_SCAN: val,
+                    }))
+                  }}
+                  className="w-24 rounded-lg border border-border bg-card px-3 py-1.5 text-center text-sm font-bold text-foreground"
+                />
+                <span className="text-xs font-medium text-muted-foreground">
+                  kali scan
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 

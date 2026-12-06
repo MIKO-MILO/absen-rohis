@@ -15,7 +15,7 @@ import {
   Loader2,
   AlertTriangle,
 } from "lucide-react"
-import { BrowserQRCodeReader } from "@zxing/library"
+import QrScanner from "qr-scanner"
 import { getActiveConfig } from "@/lib/client-config"
 import { getEffectiveUserAsync } from "@/lib/auth-client"
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout"
@@ -83,7 +83,7 @@ function ScanQRContent() {
   const config = getActiveConfig()
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
-  const codeReaderRef = useRef<BrowserQRCodeReader | null>(null)
+  const codeReaderRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const submittingRef = useRef(false)
   const searchParams = useSearchParams()
@@ -155,9 +155,7 @@ function ScanQRContent() {
 
   const stopScanning = useCallback(() => {
     if (codeReaderRef.current) {
-      try {
-        codeReaderRef.current.reset()
-      } catch {}
+      clearInterval(codeReaderRef.current)
       codeReaderRef.current = null
     }
     if (streamRef.current) {
@@ -200,9 +198,7 @@ function ScanQRContent() {
 
       // Bersihkan resource lama dengan aman sebelum buka yang baru
       if (codeReaderRef.current) {
-        try {
-          codeReaderRef.current.reset()
-        } catch {}
+        clearInterval(codeReaderRef.current)
         codeReaderRef.current = null
       }
       if (streamRef.current) {
@@ -382,44 +378,53 @@ function ScanQRContent() {
           throw dimensionError
         }
 
-        if (!codeReaderRef.current) {
-          codeReaderRef.current = new BrowserQRCodeReader()
-        }
-
         try {
-          await codeReaderRef.current.decodeFromStream(
-            stream,
-            videoEl,
-            (result, error) => {
+          let decoding = false
+          codeReaderRef.current = setInterval(async () => {
+            if (signal.aborted || decoding) return
+            if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth <= 0) return
+            decoding = true
+            try {
+              const result = await QrScanner.scanImage(videoEl, {
+                returnDetailedScanResult: true,
+              })
               if (signal.aborted) return
-              if (error) console.warn("QR decode attempt failed", error)
-              if (result) {
-                const text = result.getText()
-                console.log("Scanned text:", text)
+              const text = result.data
+              console.log("Scanned text:", text)
 
-                if (text.includes("token=")) {
-                  try {
-                    const url = new URL(text)
-                    const t = url.searchParams.get("token")
-                    if (t && t.startsWith("ROHIS-DZUHUR-")) {
-                      setToken(t)
-                      handleScanSuccess()
-                    }
-                  } catch (parseError) {
-                    console.warn("Decoded QR content could not be parsed", parseError)
+              if (text.includes("token=")) {
+                try {
+                  const url = new URL(text)
+                  const t = url.searchParams.get("token")
+                  if (
+                    t &&
+                    (t.startsWith("ROHIS-DZUHUR-") ||
+                      t.startsWith("TOKEN-DZUHUR-"))
+                  ) {
+                    setToken(t)
+                    handleScanSuccess()
                   }
-                } else if (text.startsWith("ROHIS-DZUHUR-")) {
-                  setToken(text)
+                } catch (parseError) {
+                  console.warn("Decoded QR content could not be parsed", parseError)
+                }
+              } else if (
+                text.startsWith("ROHIS-DZUHUR-") ||
+                text.startsWith("TOKEN-DZUHUR-")
+              ) {
+                setToken(text)
                 window.history.replaceState(
                   null,
                   "",
                   `/user/scan?token=${encodeURIComponent(text)}`
                 )
-                  handleScanSuccess()
-                }
+                handleScanSuccess()
               }
+            } catch {
+              // No QR code found in this frame
+            } finally {
+              decoding = false
             }
-          )
+          }, 150)
         } catch (decodeError) {
           console.error("QR decoder failed to start", decodeError)
           throw decodeError

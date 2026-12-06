@@ -319,17 +319,13 @@ export default function GenerateQRPage() {
               latest[0].nama,
               ") — akan redirect 2,5 detik lagi"
             )
+            // ✨ Tampilkan notifikasi singkat, tapi JANGAN redirect selama QR masih aktif
+            // (redirect hanya terjadi saat /api/qr/status mengembalikan aktif === false)
             setScanSuccess({
               nama: latest[0].nama,
               kelas: latest[0].kelas,
               waktu: latest[0].waktu,
             })
-            setStatus("success")
-
-            // ✨ Ini PENTING: setelah success overlay tampil 2,5 detik, langsung pindah ke home
-            setTimeout(() => {
-              triggerRedirectHome()
-            }, 2500)
           } else if (
             lastAbsenIdRef.current === null &&
             latest.length > 0 &&
@@ -397,11 +393,7 @@ export default function GenerateQRPage() {
         }
         if (res.ok) {
           const payload = await res.json()
-          const used =
-            payload.aktif === false ||
-            payload.used_by_absensi === true ||
-            (typeof payload.absensi_count_after_qr === "number" &&
-              payload.absensi_count_after_qr > 0)
+          const used = payload.aktif === false
           if (used) {
             console.log(
               "[PAGEQR] Fallback detect QR sudah dipakai (payload:",

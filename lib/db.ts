@@ -9,10 +9,25 @@
 
 import mysql from "mysql2/promise"
 
-let pool: mysql.Pool | null = null
+/**
+ * P8.3 — Penyimpanan pool global (SINGLETON).
+ *
+ * Root cause pool ganda: `proxy.ts` (runtime Node.js, Next 16) dan route handler
+ * di-bundle TERPISAH, sehingga modul ini dievaluasi >1 kali dan `let pool` di
+ * scope modul menghasilkan >1 pool. Menyimpan pool di `globalThis` (per proses)
+ * membuat SEMUA bundle/instance modul berbagi SATU pool.
+ *
+ * `Symbol.for` dipakai agar key:
+ *  - stabil lintas evaluasi modul & HMR,
+ *  - collision-safe (registry simbol global dengan namespace unik).
+ * Yang disimpan HANYA objek pool — tidak ada kredensial tambahan di globalThis.
+ */
+export const DB_POOL_GLOBAL_KEY = Symbol.for("absen-rohis.db.mysqlPool")
 
-// Cegah kebocoran koneksi di Next.js development (HMR)
-const globalForDb = global as unknown as { pool: mysql.Pool | undefined }
+const globalForDb = globalThis as unknown as Record<
+  symbol,
+  mysql.Pool | undefined
+>
 
 /**
  * Nilai pool yang sudah divalidasi & di-clamp.
@@ -138,16 +153,15 @@ function createPool(): mysql.Pool {
 }
 
 export function getPool(): mysql.Pool {
-  if (process.env.NODE_ENV === "production") {
-    if (!pool) pool = createPool()
-    return pool
-  }
+  // Satu proses Node.js → satu pool, apa pun bundle/instance modul yang memanggil.
+  // Berlaku identik untuk production maupun development (HMR): keduanya membaca
+  // & menulis slot globalThis yang sama.
+  const existing = globalForDb[DB_POOL_GLOBAL_KEY]
+  if (existing) return existing
 
-  // Development: gunakan global untuk menghindari re-creating pool saat HMR
-  if (!globalForDb.pool) {
-    globalForDb.pool = createPool()
-  }
-  return globalForDb.pool
+  const created = createPool()
+  globalForDb[DB_POOL_GLOBAL_KEY] = created
+  return created
 }
 
 /** Jalankan query raw dengan parameter. */
@@ -279,11 +293,7 @@ export async function runTransactionOnPool<T>(
 export async function withTransaction<T>(
   fn: (conn: mysql.PoolConnection) => Promise<T>
 ): Promise<T> {
-  return runTransactionOnPool(
-    getPool(),
-    resolveAcquireTimeoutMs(),
-    fn
-  )
+  return runTransactionOnPool(getPool(), resolveAcquireTimeoutMs(), fn)
 }
 
 /** Escape identifier (nama tabel / kolom). Minimal escaping, hanya izinkan [a-zA-Z0-9_]. */

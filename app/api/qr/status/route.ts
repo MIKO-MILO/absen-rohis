@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createServiceClient } from "@/lib/supabaseServer"
 import { getSession, requireRole } from "@/lib/auth-server"
+import { getGlobalConfig } from "@/lib/server-config"
 import {
   checkMemoryRateLimitPreset,
   rateLimitErrorResponse,
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     const serviceSupabase = await createServiceClient()
     const { data, error } = await serviceSupabase
       .from("qr_token")
-      .select("id, aktif, expired_at, panitia_id, created_at")
+      .select("id, aktif, expired_at, panitia_id, created_at, scan_count")
       .eq("id", id)
       .maybeSingle()
 
@@ -48,11 +49,12 @@ export async function GET(req: NextRequest) {
     }
 
     const qrData = data as unknown as {
-      aktif: boolean | null
+      aktif: boolean | number | null
       panitia_id: number | null
       created_at: string | null
       expired_at: string | null
       id: number
+      scan_count?: number | null
     }
 
     if (
@@ -90,14 +92,19 @@ export async function GET(req: NextRequest) {
         absensiCount = Number(count)
     }
 
-    const isUsed = absensiCount > 0
-    const aktifFinal = aktifDB && !isUsed
+    const config = await getGlobalConfig()
+    const maxScan = Math.max(1, Number(config.MAX_QR_SCAN) || 3)
+    const scanCount = Number(qrData.scan_count ?? 0)
+    const isUsed = !aktifDB || scanCount >= maxScan
+    const aktifFinal = Boolean(aktifDB) && scanCount < maxScan
 
     return NextResponse.json({
       id: qrData.id,
       aktif: aktifFinal,
       db_aktif: aktifDB,
       used_by_absensi: isUsed,
+      scan_count: scanCount,
+      max_scan: maxScan,
       absensi_count_after_qr: absensiCount,
       expired_at: qrData.expired_at,
       created_at: qrData.created_at,
